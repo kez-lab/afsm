@@ -37,7 +37,7 @@ internal val checkoutMachine:
 ```kotlin
 plugins {
     id("com.google.devtools.ksp")
-    id("io.github.afsm.graph") version "0.1.0"
+    id("io.github.kez-lab.afsm.graph") version "0.1.0"
 }
 ```
 

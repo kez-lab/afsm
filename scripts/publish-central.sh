@@ -71,7 +71,7 @@ deployment_id="$(curl --fail-with-body --silent --show-error \
   --request POST \
   --header "Authorization: Bearer $authorization" \
   --form "bundle=@${bundle_path};type=application/octet-stream" \
-  "https://central.sonatype.com/api/v1/publisher/upload?name=io.github.afsm%3A${release_version}&publishingType=AUTOMATIC")"
+  "https://central.sonatype.com/api/v1/publisher/upload?name=io.github.kez-lab%3A${release_version}&publishingType=AUTOMATIC")"
 
 echo "Central deployment: $deployment_id"
 echo "deployment_id=$deployment_id" >> "${GITHUB_OUTPUT:-/dev/null}"

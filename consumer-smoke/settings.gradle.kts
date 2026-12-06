@@ -7,7 +7,7 @@ pluginManagement {
 
     resolutionStrategy {
         eachPlugin {
-            if (requested.id.id == "io.github.afsm.graph") {
+            if (requested.id.id == "io.github.kez-lab.afsm.graph") {
                 useVersion(afsmVersion.get())
             }
         }

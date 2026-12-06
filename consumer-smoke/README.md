@@ -17,12 +17,12 @@ version bump.
 
 The smoke build covers:
 
-- `io.github.afsm:afsm-core`
-- `io.github.afsm:afsm-runtime`
-- `io.github.afsm:afsm-test`
-- `io.github.afsm:afsm-viewmodel`
-- `io.github.afsm:afsm-graph-ksp`
-- `io.github.afsm.graph` Gradle plugin
+- `io.github.kez-lab:afsm-core`
+- `io.github.kez-lab:afsm-runtime`
+- `io.github.kez-lab:afsm-test`
+- `io.github.kez-lab:afsm-viewmodel`
+- `io.github.kez-lab:afsm-graph-ksp`
+- `io.github.kez-lab.afsm.graph` Gradle plugin
 - JUnit quickstart test dependency wiring
 - Draft quickstart transition tests and Afsm test helpers from the Maven Local artifacts
 - Draft ViewModel command-handler tests with `kotlinx-coroutines-test`

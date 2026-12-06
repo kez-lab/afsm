@@ -39,7 +39,7 @@ The exposed value must implement `AfsmMachine<State, Event, Command>` or
 ```kotlin
 plugins {
     id("com.google.devtools.ksp")
-    id("io.github.afsm.graph")
+    id("io.github.kez-lab.afsm.graph")
 }
 ```
 

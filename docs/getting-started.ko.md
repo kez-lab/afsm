@@ -19,10 +19,10 @@ Maven Local에 게시하고, consumer 프로젝트의 dependency repository에
 
 ```kotlin
 dependencies {
-    implementation("io.github.afsm:afsm-core:0.1.0")
-    implementation("io.github.afsm:afsm-runtime:0.1.0")
-    implementation("io.github.afsm:afsm-viewmodel:0.1.0")
-    testImplementation("io.github.afsm:afsm-test:0.1.0")
+    implementation("io.github.kez-lab:afsm-core:0.1.0")
+    implementation("io.github.kez-lab:afsm-runtime:0.1.0")
+    implementation("io.github.kez-lab:afsm-viewmodel:0.1.0")
+    testImplementation("io.github.kez-lab:afsm-test:0.1.0")
 }
 ```
 

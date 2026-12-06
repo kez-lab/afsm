@@ -22,48 +22,56 @@ the IDE, and provable in tests.
   <img src="docs/assets/afsm-graph-preview.png" alt="Afsm Graph Preview showing an Auth state machine in Android Studio" width="1200">
 </p>
 
-<p align="center"><sub>The Auth machine rendered by the JCEF-free Afsm Graph Preview.</sub></p>
+<p align="center"><sub>Executable Kotlin state machine rendered live by the JCEF-free Afsm Graph Preview in Android Studio.</sub></p>
 
-> [!IMPORTANT]
-> **New: Afsm Graph Preview for Android Studio and IntelliJ IDEA.** Open a
-> generated machine from the gutter, follow event-labelled transitions, inspect
-> state metadata, and arrange the local diagram without changing machine code.
+**Afsm** moves complex screen-flow rules out of scattered `ViewModel` boolean flags (`isLoading`, `isSaving`, `isSaved`), coroutines, and callbacks into one **pure Kotlin finite state machine** — while keeping your `ViewModel` as a normal Android lifecycle, `StateFlow`, saved-state, and repository adapter.
 
-Afsm helps Android teams make complex screen flows easier to read, verify, and
-change safely. It moves business-flow rules scattered across `ViewModel`
-`state.copy(...)` calls, coroutines, callbacks, and tests into one plain Kotlin
-state machine, while Android `ViewModel` remains the lifecycle, `StateFlow`,
-saved-state, repository, and UI adapter.
+- **Zero drift between code and diagram:** KSP + Gradle (`verifyAfsmMmd`) generates Mermaid state diagrams directly from your compiled machine and fails CI if the committed diagram goes stale.
+- **Native IDE Graph Preview (no JCEF):** Inspect transitions, guards, and commands right beside `@AfsmGraph` in Android Studio using ELK + Java2D.
+- **0.1ms mock-free JVM tests:** Transitions are pure (`State + Event -> State + Command`), so you test retries, double-clicks, and stale async results without Mockito or coroutine test harnesses.
+- **Normal `ViewModel` API:** Expose verb-named methods (`viewModel::save`, `viewModel::updateTitle`) to Compose — no forced generic `onEvent(Event)` MVI boundary.
 
-Use Afsm for screens with meaningful phases, retries, concurrent or stale async
-results, and rules that depend on the current phase. Keep ordinary
-`ViewModel + StateFlow` for simple screens when it is clearer.
+> Use Afsm for screens with meaningful phases, retries, cancellation, or stale async results. Keep ordinary `ViewModel + StateFlow` for simple loading/content/error screens.
 
-## New — Graph Preview in the IDE
+## Quick Install (Pre-release via Maven Local)
 
-`Afsm Graph Preview` turns the generated machine topology into an inspection
-canvas beside `@AfsmGraph` declarations.
-
-- **Read direction immediately:** source dots, filled target arrows, route
-  markers, and event-first labels keep transition ownership visible at Fit zoom.
-- **Inspect without losing canvas space:** selection context floats over the
-  full-width graph, while hover reveals event, guard, command, and endpoints.
-- **Arrange safely:** drag states or transition routes locally; connections stay
-  attached and Kotlin/Mermaid sources are never rewritten.
-- **Works without JCEF:** the plugin uses a constrained Afsm MMD parser, ELK
-  Layered layout, and Java2D rendering instead of Chromium or Mermaid JS.
-
-Build the pre-release plugin and install the generated ZIP from disk:
+Maven Central `0.1.0` publication is pending final real-app verification. Until then, publish once to `mavenLocal()` from a clone of this repository:
 
 ```bash
-cd afsm-ide-plugin
-./gradlew buildPlugin
+./gradlew publishToMavenLocal
+./gradlew -p afsm-graph-gradle-plugin publishToMavenLocal
 ```
 
-Then select `build/distributions/afsm-ide-plugin-0.1.1-SNAPSHOT.zip` in
-**Settings → Plugins → Install Plugin from Disk**. See the
-[plugin guide](afsm-ide-plugin/README.md) for Refresh, Inspect, Arrange, zoom,
-and compatibility details.
+Add `mavenLocal()` to `dependencyResolutionManagement.repositories` (and `pluginManagement.repositories` if using the graph plugin), then declare:
+
+```kotlin
+dependencies {
+    implementation("io.github.kez-lab:afsm-core:0.1.0")
+    implementation("io.github.kez-lab:afsm-runtime:0.1.0")
+    implementation("io.github.kez-lab:afsm-viewmodel:0.1.0")
+    testImplementation("io.github.kez-lab:afsm-test:0.1.0")
+}
+```
+
+Optional: auto-generate and CI-verify `.mmd` state diagrams from `@AfsmGraph`:
+
+```kotlin
+plugins {
+    id("com.google.devtools.ksp")
+    id("io.github.kez-lab.afsm.graph") version "0.1.0"
+}
+```
+
+See [`consumer-smoke`](consumer-smoke/README.md) for a complete working consumer setup.
+
+## Why Afsm vs. Existing Options?
+
+| Approach | Pure JVM Transition Tests | CI-Verified Graph (`code == diagram`) | Native IDE Graph Preview | Keeps Normal `ViewModel` Methods |
+|---|---|---|---|---|
+| **Plain `ViewModel + StateFlow`** | Requires coroutine/mock setup | Manual docs (drifts) | No | Yes |
+| **MVI (`Orbit`, etc.)** | Usually tied to host/container | No | No | Usually `onIntent`/`onEvent` |
+| **Generic FSM (`Tinder`, `KStateMachine`)** | Varies (often mixes side effects) | Export only (no Android CI diff gate) | Varies | Manual ViewModel wiring |
+| **Afsm** | **Yes (0.1ms, pure `State + Event -> Command`)** | **Yes (`verifyAfsmMmd` in `check`)** | **Yes (JCEF-free Java2D)** | **Yes (`afsmHost`)** |
 
 ## One Flow, Three Review Surfaces
 
@@ -407,33 +415,23 @@ The skill checks the consumer's existing Afsm version and distribution path
 instead of guessing public coordinates. Afsm is pre-release, so breaking
 changes may appear in a later minor release with migration notes.
 
-## Install the Pre-release Build
+## IDE Graph Preview Plugin
 
-Remote publication is not the current proof boundary. Publish the repository
-artifacts to Maven Local before trying Afsm in another project:
+`Afsm Graph Preview` opens the generated machine topology right beside `@AfsmGraph` declarations in Android Studio and IntelliJ IDEA:
+
+- **Read direction immediately:** source dots, filled target arrows, route markers, and event-first labels keep transition ownership visible at Fit zoom.
+- **Inspect without losing canvas space:** selection context floats over the full-width graph, while hover reveals event, guard, command, and endpoints.
+- **Arrange safely:** drag states or transition routes locally without modifying Kotlin or Mermaid source files.
+- **Works without JCEF:** uses a constrained Afsm MMD parser, ELK Layered layout, and Java2D rendering instead of Chromium or Mermaid JS.
+
+Build the pre-release plugin ZIP locally:
 
 ```bash
-./gradlew publishToMavenLocal
-./gradlew -p afsm-graph-gradle-plugin publishToMavenLocal
+cd afsm-ide-plugin
+./gradlew buildPlugin
 ```
 
-Add `mavenLocal()` to the consuming project's dependency repositories, then use
-the current repository version:
-
-```kotlin
-dependencies {
-    implementation("io.github.afsm:afsm-core:0.1.0")
-    implementation("io.github.afsm:afsm-runtime:0.1.0")
-    implementation("io.github.afsm:afsm-viewmodel:0.1.0")
-    testImplementation("io.github.afsm:afsm-test:0.1.0")
-}
-```
-
-For graph generation, add `id("io.github.afsm.graph") version "0.1.0"` and
-`ksp("io.github.afsm:afsm-graph-ksp:0.1.0")`, with `mavenLocal()` also present
-in `pluginManagement.repositories`. The separate
-[`consumer-smoke`](consumer-smoke/README.md) project is the canonical working
-consumer example. Afsm is licensed under [Apache-2.0](LICENSE).
+Then select `build/distributions/afsm-ide-plugin-0.1.1-SNAPSHOT.zip` in **Settings → Plugins → Install Plugin from Disk**. See the [plugin guide](afsm-ide-plugin/README.md) for compatibility and usage details. Afsm is licensed under [Apache-2.0](LICENSE).
 
 ## Modules
 

@@ -22,48 +22,56 @@ Kotlin 상태 머신입니다.
   <img src="docs/assets/afsm-graph-preview.png" alt="Android Studio에서 Auth 상태 머신을 보여주는 Afsm Graph Preview" width="1200">
 </p>
 
-<p align="center"><sub>JCEF 없이 Afsm Graph Preview가 렌더링한 Auth 머신입니다.</sub></p>
+<p align="center"><sub>실행 가능한 Kotlin 상태 머신을 JCEF 없이 Android Studio에 바로 렌더링하는 Afsm Graph Preview입니다.</sub></p>
 
-> [!IMPORTANT]
-> **새 기능: Android Studio/IntelliJ IDEA용 Afsm Graph Preview.** gutter에서
-> 생성된 머신을 열고, 이벤트별 전이 방향과 상태 정보를 확인하고, 머신 코드를
-> 바꾸지 않은 채 로컬 다이어그램을 정리할 수 있습니다.
+**Afsm**은 `ViewModel`의 불리언 플래그(`isLoading`, `isSaving`, `isSaved`), 코루틴, 콜백에 흩어진 복잡한 화면 흐름 규칙을 **하나의 순수 Kotlin 유한 상태 머신**으로 모으면서도, `ViewModel`은 일반 Android lifecycle, `StateFlow`, saved-state, repository 어댑터로 그대로 유지합니다.
 
-Afsm은 Android 팀이 복잡한 화면 흐름을 더 쉽게 읽고 검증하며 안전하게
-변경할 수 있도록 만드는 도구입니다. `ViewModel`의 `state.copy(...)`,
-코루틴, 콜백, 테스트에 흩어진 비즈니스 흐름 규칙을 하나의 순수 Kotlin
-상태 머신으로 옮기되, Android `ViewModel`은 lifecycle, `StateFlow`, saved
-state, repository와 UI 어댑터 역할을 그대로 담당합니다.
+- **코드와 다이어그램의 100% 동기화:** KSP + Gradle(`verifyAfsmMmd`)이 컴파일된 머신에서 Mermaid 상태 전이도를 생성하고, 커밋된 다이어그램이 낡으면 CI를 실패시킵니다.
+- **JCEF 없는 네이티브 IDE 그래프 프리뷰:** Android Studio에서 `@AfsmGraph` 옆 gutter 클릭만으로 ELK + Java2D 기반 상태 그래프를 탐색합니다.
+- **모킹 없는 0.1ms 순수 JVM 테스트:** 전이가 순수 함수(`State + Event -> State + Command`)이므로 Mockito나 코루틴 테스트 하네스 없이 연타·재시도·오래된 비동기 결과를 검증합니다.
+- **자연스러운 `ViewModel` API:** Compose에 범용 `onEvent(Event)`를 강제하지 않고 `viewModel::save`, `viewModel::updateTitle` 같은 동사형 메서드를 그대로 노출합니다.
 
-의미 있는 단계, 재시도, 동시 또는 오래된 비동기 결과, 현재 단계에 따라
-달라지는 규칙이 있는 화면에 Afsm을 사용하세요. 단순한 화면은 일반
-`ViewModel + StateFlow`가 더 명확하다면 그대로 두는 것이 좋습니다.
+> 의미 있는 단계, 재시도, 취소, 오래된 비동기 결과 처리가 필요한 복잡한 화면에 Afsm을 사용하세요. 단순한 로딩/콘텐츠/에러 화면은 일반 `ViewModel + StateFlow`가 더 간결합니다.
 
-## 새 기능 — IDE Graph Preview
+## 빠른 설치 (Pre-release · Maven Local)
 
-`Afsm Graph Preview`는 `@AfsmGraph` 옆에서 생성된 머신 topology를 바로
-살펴볼 수 있는 inspection canvas입니다.
-
-- **전이 방향을 바로 읽습니다.** 시작점, 채워진 도착 화살표, 경로 방향 마커,
-  event 우선 라벨로 Fit 상태에서도 전이 주체와 방향을 구분합니다.
-- **캔버스 공간을 빼앗지 않습니다.** 선택 정보는 전체 폭 그래프 위에 잠시
-  떠 있고, hover로 event, guard, command와 양쪽 상태를 확인합니다.
-- **연결을 유지한 채 정리합니다.** state와 transition route를 로컬에서
-  움직여도 연결은 끊어지지 않으며 Kotlin/Mermaid 파일도 바꾸지 않습니다.
-- **JCEF가 필요 없습니다.** 제한된 Afsm MMD parser, ELK Layered layout,
-  Java2D renderer를 사용하며 Chromium이나 Mermaid JS에 의존하지 않습니다.
-
-pre-release 플러그인을 빌드한 뒤 생성된 ZIP을 설치하세요.
+Maven Central `0.1.0` 정식 배포는 실전 앱 검증 이후 진행할 예정입니다. 그전에는 저장소를 clone한 뒤 `mavenLocal()`에 한 번 게시해서 바로 사용할 수 있습니다.
 
 ```bash
-cd afsm-ide-plugin
-./gradlew buildPlugin
+./gradlew publishToMavenLocal
+./gradlew -p afsm-graph-gradle-plugin publishToMavenLocal
 ```
 
-**Settings → Plugins → Install Plugin from Disk**에서
-`build/distributions/afsm-ide-plugin-0.1.1-SNAPSHOT.zip`을 선택합니다.
-Refresh, Inspect, Arrange, 확대·축소와 호환성 정보는
-[플러그인 가이드](afsm-ide-plugin/README.md)에 정리되어 있습니다.
+consumer 프로젝트의 `dependencyResolutionManagement.repositories` (그래프 플러그인 사용 시 `pluginManagement.repositories` 포함)에 `mavenLocal()`을 추가한 뒤 아래 의존성을 선언합니다:
+
+```kotlin
+dependencies {
+    implementation("io.github.kez-lab:afsm-core:0.1.0")
+    implementation("io.github.kez-lab:afsm-runtime:0.1.0")
+    implementation("io.github.kez-lab:afsm-viewmodel:0.1.0")
+    testImplementation("io.github.kez-lab:afsm-test:0.1.0")
+}
+```
+
+선택 사항: `@AfsmGraph`에서 `.mmd` 다이어그램을 자동 생성하고 CI에서 검증하려면:
+
+```kotlin
+plugins {
+    id("com.google.devtools.ksp")
+    id("io.github.kez-lab.afsm.graph") version "0.1.0"
+}
+```
+
+실제로 동작하는 표준 consumer 구성은 [`consumer-smoke`](consumer-smoke/README.md)를 참고하세요.
+
+## 기존 방식과의 차이
+
+| 방식 | 순수 JVM 전이 테스트 | CI 검증 그래프 (`코드 == 다이어그램`) | 네이티브 IDE 그래프 프리뷰 | 일반 `ViewModel` 메서드 유지 |
+|---|---|---|---|---|
+| **일반 `ViewModel + StateFlow`** | 코루틴/모킹 설정 필요 | 수동 문서 (코드와 괴리) | 없음 | 가능 |
+| **MVI (`Orbit` 등)** | 보통 컨테이너/호스트 결합 | 없음 | 없음 | 보통 `onIntent`/`onEvent` |
+| **범용 FSM (`Tinder`, `KStateMachine`)** | 라이브러리별 상이 (부수효과 혼재 잦음) | Export만 지원 (Android CI diff 게이트 없음) | 라이브러리별 상이 | ViewModel 직접 연결 |
+| **Afsm** | **지원 (0.1ms, 순수 `State + Event -> Command`)** | **지원 (`check`에 `verifyAfsmMmd` 연결)** | **지원 (JCEF 없는 Java2D)** | **지원 (`afsmHost`)** |
 
 ## 하나의 흐름, 세 가지 검토 화면
 
@@ -408,33 +416,23 @@ $skill-installer Install use-afsm from https://github.com/kez-lab/afsm/tree/main
 Afsm은 pre-release이며, 이후 minor 릴리스에서 호환성이 깨질 경우
 마이그레이션 안내를 함께 제공합니다.
 
-## pre-release 빌드 설치
+## IDE Graph Preview 플러그인
 
-현재 원격 배포는 검증 완료 범위가 아닙니다. 다른 프로젝트에서 사용하기 전에
-저장소 artifact를 Maven Local에 게시하세요.
+`Afsm Graph Preview`는 Android Studio / IntelliJ IDEA에서 `@AfsmGraph` 선언 옆 gutter로 생성된 머신 topology를 바로 열어보는 inspection canvas입니다.
+
+- **전이 방향을 바로 읽습니다.** 시작점, 채워진 도착 화살표, 경로 방향 마커, event 우선 라벨로 Fit 상태에서도 전이 주체와 방향을 구분합니다.
+- **캔버스 공간을 빼앗지 않습니다.** 선택 정보는 전체 폭 그래프 위에 잠시 떠 있고, hover로 event, guard, command와 양쪽 상태를 확인합니다.
+- **연결을 유지한 채 정리합니다.** state와 transition route를 로컬에서 움직여도 연결은 끊어지지 않으며 Kotlin/Mermaid 파일도 바꾸지 않습니다.
+- **JCEF가 필요 없습니다.** 제한된 Afsm MMD parser, ELK Layered layout, Java2D renderer를 사용하며 Chromium이나 Mermaid JS에 의존하지 않습니다.
+
+로컬에서 pre-release 플러그인 ZIP을 빌드한 뒤 설치합니다:
 
 ```bash
-./gradlew publishToMavenLocal
-./gradlew -p afsm-graph-gradle-plugin publishToMavenLocal
+cd afsm-ide-plugin
+./gradlew buildPlugin
 ```
 
-consumer 프로젝트의 dependency repository에 `mavenLocal()`을 추가한 뒤 현재
-저장소 버전을 사용합니다.
-
-```kotlin
-dependencies {
-    implementation("io.github.afsm:afsm-core:0.1.0")
-    implementation("io.github.afsm:afsm-runtime:0.1.0")
-    implementation("io.github.afsm:afsm-viewmodel:0.1.0")
-    testImplementation("io.github.afsm:afsm-test:0.1.0")
-}
-```
-
-그래프 생성을 사용할 때는 `id("io.github.afsm.graph") version "0.1.0"`과
-`ksp("io.github.afsm:afsm-graph-ksp:0.1.0")`을 추가하고,
-`pluginManagement.repositories`에도 `mavenLocal()`을 둡니다. 별도의
-[`consumer-smoke`](consumer-smoke/README.md) 프로젝트가 실제로 동작하는 표준
-consumer 예제입니다. Afsm은 [Apache-2.0](LICENSE)으로 배포됩니다.
+**Settings → Plugins → Install Plugin from Disk**에서 `build/distributions/afsm-ide-plugin-0.1.1-SNAPSHOT.zip`을 선택하세요. 상세 사용법과 호환성은 [플러그인 가이드](afsm-ide-plugin/README.md)를 참고하세요. Afsm은 [Apache-2.0](LICENSE)으로 배포됩니다.
 
 ## 모듈
 

@@ -1,7 +1,7 @@
 plugins {
     id("com.android.application")
     id("com.google.devtools.ksp")
-    id("io.github.afsm.graph")
+    id("io.github.kez-lab.afsm.graph")
     kotlin("android")
     kotlin("plugin.compose")
 }

@@ -12,7 +12,7 @@ val afsmVersion = providers.gradleProperty("afsmVersion")
     .get()
 
 allprojects {
-    group = "io.github.afsm"
+    group = "io.github.kez-lab"
     version = afsmVersion
 }
 

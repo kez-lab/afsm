@@ -150,7 +150,7 @@ public class AfsmGraphPlugin : Plugin<Project> {
             if (extension.addProcessorDependency.get()) {
                 requireNotNull(project.configurations.findByName("ksp")) {
                     "Afsm graph generation requires the com.google.devtools.ksp plugin. " +
-                        "Apply it before io.github.afsm.graph or set " +
+                        "Apply it before io.github.kez-lab.afsm.graph or set " +
                         "afsmGraph.addProcessorDependency=false and configure KSP manually."
                 }
             }

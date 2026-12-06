@@ -15,7 +15,7 @@ class AfsmGraphPluginFunctionalTest {
         val afsmVersion = sharedAfsmVersion()
 
         assertEquals(
-            "io.github.afsm:afsm-graph-ksp:$afsmVersion",
+            "io.github.kez-lab:afsm-graph-ksp:$afsmVersion",
             AfsmGraphPluginDefaults.processorDependency,
         )
     }
@@ -46,7 +46,7 @@ class AfsmGraphPluginFunctionalTest {
 
         assertContains(
             result.output,
-            "io.github.afsm:afsm-graph-ksp:${sharedAfsmVersion()}",
+            "io.github.kez-lab:afsm-graph-ksp:${sharedAfsmVersion()}",
         )
     }
 
@@ -294,7 +294,7 @@ class AfsmGraphPluginFunctionalTest {
             plugins {
                 id("$androidPlugin")
                 ${if (applyKsp) "id(\"com.google.devtools.ksp\")" else ""}
-                id("io.github.afsm.graph")
+                id("io.github.kez-lab.afsm.graph")
                 kotlin("android")
             }
 

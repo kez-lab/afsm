@@ -13,7 +13,7 @@ val afsmVersion = Properties()
     .getProperty("afsmVersion")
     ?: error("Missing afsmVersion in ../gradle.properties")
 
-group = "io.github.afsm"
+group = "io.github.kez-lab"
 version = afsmVersion
 
 kotlin {
@@ -34,7 +34,7 @@ dependencies {
 gradlePlugin {
     plugins {
         create("afsmGraph") {
-            id = "io.github.afsm.graph"
+            id = "io.github.kez-lab.afsm.graph"
             implementationClass = "afsm.gradle.AfsmGraphPlugin"
             displayName = "Afsm Graph"
             description = "Generates Afsm Mermaid state diagrams from @AfsmGraph machines."

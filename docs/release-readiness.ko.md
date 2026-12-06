@@ -26,17 +26,17 @@ Maven Central `0.1.0` 공개는 아직 확인되지 않았습니다.
 ## 2. 배포 아티팩트
 
 ```kotlin
-implementation("io.github.afsm:afsm-core:0.1.0")
-implementation("io.github.afsm:afsm-runtime:0.1.0")
-implementation("io.github.afsm:afsm-viewmodel:0.1.0")
-testImplementation("io.github.afsm:afsm-test:0.1.0")
+implementation("io.github.kez-lab:afsm-core:0.1.0")
+implementation("io.github.kez-lab:afsm-runtime:0.1.0")
+implementation("io.github.kez-lab:afsm-viewmodel:0.1.0")
+testImplementation("io.github.kez-lab:afsm-test:0.1.0")
 ```
 
 그래프 도구:
 ```kotlin
 plugins {
     id("com.google.devtools.ksp")
-    id("io.github.afsm.graph") version "0.1.0"
+    id("io.github.kez-lab.afsm.graph") version "0.1.0"
 }
 ```
 

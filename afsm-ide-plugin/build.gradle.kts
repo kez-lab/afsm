@@ -8,7 +8,7 @@ plugins {
     id("org.jetbrains.intellij.platform")
 }
 
-group = "io.github.afsm"
+group = "io.github.kez-lab"
 version = "0.1.1-SNAPSHOT"
 
 dependencies {

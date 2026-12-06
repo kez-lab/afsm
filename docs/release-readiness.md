@@ -26,10 +26,10 @@ authoritative engineering gate.
 ## Current artifacts
 
 ```kotlin
-implementation("io.github.afsm:afsm-core:0.1.0")
-implementation("io.github.afsm:afsm-runtime:0.1.0")
-implementation("io.github.afsm:afsm-viewmodel:0.1.0")
-testImplementation("io.github.afsm:afsm-test:0.1.0")
+implementation("io.github.kez-lab:afsm-core:0.1.0")
+implementation("io.github.kez-lab:afsm-runtime:0.1.0")
+implementation("io.github.kez-lab:afsm-viewmodel:0.1.0")
+testImplementation("io.github.kez-lab:afsm-test:0.1.0")
 ```
 
 Graph tooling:
@@ -37,7 +37,7 @@ Graph tooling:
 ```kotlin
 plugins {
     id("com.google.devtools.ksp")
-    id("io.github.afsm.graph") version "0.1.0"
+    id("io.github.kez-lab.afsm.graph") version "0.1.0"
 }
 ```
 

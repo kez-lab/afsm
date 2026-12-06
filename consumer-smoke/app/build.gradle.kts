@@ -1,7 +1,7 @@
 plugins {
     id("com.android.library")
     id("com.google.devtools.ksp")
-    id("io.github.afsm.graph")
+    id("io.github.kez-lab.afsm.graph")
     kotlin("android")
 }
 
@@ -31,12 +31,12 @@ kotlin {
 }
 
 dependencies {
-    implementation("io.github.afsm:afsm-core:$afsmVersion")
-    implementation("io.github.afsm:afsm-runtime:$afsmVersion")
-    implementation("io.github.afsm:afsm-viewmodel:$afsmVersion")
+    implementation("io.github.kez-lab:afsm-core:$afsmVersion")
+    implementation("io.github.kez-lab:afsm-runtime:$afsmVersion")
+    implementation("io.github.kez-lab:afsm-viewmodel:$afsmVersion")
     implementation("androidx.lifecycle:lifecycle-viewmodel-savedstate:2.10.0")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("io.github.afsm:afsm-test:$afsmVersion")
+    testImplementation("io.github.kez-lab:afsm-test:$afsmVersion")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
 }
