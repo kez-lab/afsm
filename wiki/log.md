@@ -2055,3 +2055,7 @@
 - Verified https://kez-lab.org/afsm/ with exact HTML/CSS/JS byte comparison,
   Korean body search, keyboard guide navigation, and no browser console errors.
 - Evidence: `raw/verification/2026-09-09-docs-deployment/README.md`.
+
+## 2026-12-21 · Command DSL
+
+Moved command result delivery to the receiver in [[03-engineering/afsm-v3-executable-dsl]]. Updated consumers and public examples. Tests were not run.

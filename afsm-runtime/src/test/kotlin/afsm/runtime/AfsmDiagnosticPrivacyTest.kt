@@ -76,7 +76,7 @@ class AfsmDiagnosticPrivacyTest {
                     commands = listOf(SensitiveCommand.Login(password = "secret-password")),
                 )
             },
-            commandHandler = AfsmCommandHandler { _: SensitiveCommand, _ ->
+            commandHandler = AfsmCommandHandler { _: SensitiveCommand ->
                 error("token=private-token")
             },
             scope = hostScope,
@@ -122,7 +122,7 @@ class AfsmDiagnosticPrivacyTest {
                     commands = listOf(command),
                 )
             },
-            commandHandler = AfsmCommandHandler { _: SensitiveCommand, _ -> throw failure },
+            commandHandler = AfsmCommandHandler { _: SensitiveCommand -> throw failure },
             scope = hostScope,
             config = AfsmConfig(
                 commandFailurePolicy = AfsmCommandFailurePolicy.Record,

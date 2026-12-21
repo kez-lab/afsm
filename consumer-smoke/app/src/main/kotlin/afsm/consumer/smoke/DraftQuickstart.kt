@@ -115,7 +115,7 @@ class DraftViewModel(
     private val host = afsmHost(
         machine = draftStateMachine,
         initialState = initialState,
-        commandHandler = { command: DraftCommand, send ->
+        commandHandler = { command: DraftCommand ->
             when (command) {
                 is DraftCommand.SaveDraft -> repository.save(command.title).fold(
                     onSuccess = {

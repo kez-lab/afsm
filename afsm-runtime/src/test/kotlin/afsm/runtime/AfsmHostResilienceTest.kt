@@ -41,7 +41,7 @@ class AfsmHostResilienceTest {
         val host = AfsmHost(
             initialState = CounterState(0),
             reducer = countingReducer(commandOnFirstEvent = true),
-            commandHandler = AfsmCommandHandler { _: CounterCommand, _ ->
+            commandHandler = AfsmCommandHandler { _: CounterCommand ->
                 error("network boom")
             },
             scope = hostScope,
@@ -195,7 +195,7 @@ class AfsmHostResilienceTest {
         val host = AfsmHost(
             initialState = CounterState(0),
             reducer = countingReducer(commandOnFirstEvent = true),
-            commandHandler = AfsmCommandHandler { _: CounterCommand, _ ->
+            commandHandler = AfsmCommandHandler { _: CounterCommand ->
                 observed.complete(currentCoroutineContext()[CoroutineName]?.name)
             },
             scope = hostScope,
@@ -227,7 +227,7 @@ class AfsmHostResilienceTest {
                     ),
                 )
             },
-            commandHandler = AfsmCommandHandler { command: CounterCommand, _ ->
+            commandHandler = AfsmCommandHandler { command: CounterCommand ->
                 when (command) {
                     CounterCommand.Fail -> error("invocation boom")
                     CounterCommand.Survive -> try {
@@ -268,7 +268,7 @@ class AfsmHostResilienceTest {
                     ),
                 )
             },
-            commandHandler = AfsmCommandHandler { _: CounterCommand, _ ->
+            commandHandler = AfsmCommandHandler { _: CounterCommand ->
                 val id = starts++
                 started += id
                 try {

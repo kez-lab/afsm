@@ -57,7 +57,7 @@ class PhaseOwnedInvocationConsumerTest {
         val host = AfsmHost(
             initialState = machine.initialState,
             reducer = machine,
-            commandHandler = AfsmCommandHandler { _: UploadCommand, _ ->
+            commandHandler = AfsmCommandHandler { _: UploadCommand ->
                 started.complete(Unit)
                 try {
                     awaitCancellation()

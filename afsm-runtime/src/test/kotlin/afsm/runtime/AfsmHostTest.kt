@@ -55,14 +55,12 @@ class AfsmHostTest {
     @Test
     fun `command handler exposes send as the result event capability`() = runTest {
         val sentEvents = mutableListOf<String>()
-        val handler = AfsmCommandHandler<String, String> { _, send ->
+        val handler = AfsmCommandHandler<String, String> { _ ->
             send("saved")
         }
 
-        handler.handle(
-            command = "save",
-            send = { event -> sentEvents += event },
-        )
+        val scope = AfsmCommandScope<String> { event -> sentEvents += event }
+        with(handler) { scope.handle("save") }
 
         assertEquals(listOf("saved"), sentEvents)
     }
@@ -88,7 +86,7 @@ class AfsmHostTest {
                     )
                 }
             },
-            commandHandler = AfsmCommandHandler { command: TraceCommand, send ->
+            commandHandler = AfsmCommandHandler { command: TraceCommand ->
                 when (command) {
                     TraceCommand.DispatchC -> send(TraceEvent.C)
                 }
@@ -124,7 +122,7 @@ class AfsmHostTest {
                     )
                 }
             },
-            commandHandler = AfsmCommandHandler { command: WorkCommand, send ->
+            commandHandler = AfsmCommandHandler { command: WorkCommand ->
                 when (command) {
                     WorkCommand.Complete -> {
                         timeline += "command:${host.state.value}"
@@ -165,7 +163,7 @@ class AfsmHostTest {
                     )
                 }
             },
-            commandHandler = AfsmCommandHandler { command: ResponsiveCommand, send ->
+            commandHandler = AfsmCommandHandler { command: ResponsiveCommand ->
                 when (command) {
                     ResponsiveCommand.LongRunning -> {
                         commandGate.await()
@@ -213,7 +211,7 @@ class AfsmHostTest {
                     ),
                 )
             },
-            commandHandler = AfsmCommandHandler { _: PressureCommand, _ -> },
+            commandHandler = AfsmCommandHandler { _: PressureCommand -> },
             scope = hostScope,
             config = AfsmConfig(
                 overflowPolicy = AfsmOverflowPolicy.Throw,
@@ -263,7 +261,7 @@ class AfsmHostTest {
                     )
                 }
             },
-            commandHandler = AfsmCommandHandler { _: PressureCommand, send ->
+            commandHandler = AfsmCommandHandler { _: PressureCommand ->
                 send(PressureEvent.ResultOne)
                 send(PressureEvent.ResultTwo)
                 send(PressureEvent.ResultThree)
@@ -315,7 +313,7 @@ class AfsmHostTest {
                     )
                 }
             },
-            commandHandler = AfsmCommandHandler { _: PressureCommand, send ->
+            commandHandler = AfsmCommandHandler { _: PressureCommand ->
                 commandStarted.complete(Unit)
                 withContext(NonCancellable) {
                     releaseCommand.await()
@@ -368,7 +366,7 @@ class AfsmHostTest {
                     )
                 }
             },
-            commandHandler = AfsmCommandHandler { command: NoWorkCommand, _ ->
+            commandHandler = AfsmCommandHandler { command: NoWorkCommand ->
                 handledCommands += command
             },
             scope = hostScope,
@@ -422,7 +420,7 @@ class AfsmHostTest {
                     reason = "stale event",
                 )
             },
-            commandHandler = AfsmCommandHandler { command: DecisionCommand, _ ->
+            commandHandler = AfsmCommandHandler { command: DecisionCommand ->
                 handledCommands += command
             },
             scope = hostScope,
@@ -455,7 +453,7 @@ class AfsmHostTest {
                     reason = "result before request",
                 )
             },
-            commandHandler = AfsmCommandHandler { command: DecisionCommand, _ ->
+            commandHandler = AfsmCommandHandler { command: DecisionCommand ->
                 handledCommands += command
             },
             scope = hostScope,
@@ -530,7 +528,7 @@ class AfsmHostTest {
                     )
                 }
             },
-            commandHandler = AfsmCommandHandler { _: DecisionCommand, _ ->
+            commandHandler = AfsmCommandHandler { _: DecisionCommand ->
                 error("command boom")
             },
             scope = hostScope,
@@ -570,7 +568,7 @@ class AfsmHostTest {
                     commands = listOf(DecisionCommand.ShouldNotRun),
                 )
             },
-            commandHandler = AfsmCommandHandler { _: DecisionCommand, _ ->
+            commandHandler = AfsmCommandHandler { _: DecisionCommand ->
                 error("command boom")
             },
             scope = hostScope,

@@ -77,7 +77,7 @@ class AfsmViewModelTest {
 
         private val host = afsmHost(
             machine = CounterStateMachine,
-            commandHandler = AfsmCommandHandler { command: CounterCommand, send ->
+            commandHandler = AfsmCommandHandler { command: CounterCommand ->
                 handledCommands += command
                 when (command) {
                     is CounterCommand.PersistCount -> {
@@ -101,7 +101,7 @@ class AfsmViewModelTest {
         private val host = afsmHost(
             machine = DynamicCounterStateMachine,
             initialState = CounterState(count = initialCount),
-            commandHandler = AfsmCommandHandler { command: CounterCommand, send ->
+            commandHandler = AfsmCommandHandler { command: CounterCommand ->
                 handledCommands += command
                 when (command) {
                     is CounterCommand.PersistCount -> {

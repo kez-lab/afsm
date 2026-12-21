@@ -15,7 +15,7 @@ public final class afsm/runtime/AfsmCommandFailurePolicy : java/lang/Enum {
 
 public abstract interface class afsm/runtime/AfsmCommandHandler {
 	public static final field Companion Lafsm/runtime/AfsmCommandHandler$Companion;
-	public abstract fun handle (Ljava/lang/Object;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun handle (Lafsm/runtime/AfsmCommandScope;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class afsm/runtime/AfsmCommandHandler$Companion {
@@ -25,6 +25,10 @@ public final class afsm/runtime/AfsmCommandHandler$Companion {
 public final class afsm/runtime/AfsmCommandQueueOverflowException : java/lang/IllegalStateException {
 	public fun <init> (Lafsm/runtime/AfsmDiagnostic;)V
 	public final fun getDiagnostic ()Lafsm/runtime/AfsmDiagnostic;
+}
+
+public abstract interface class afsm/runtime/AfsmCommandScope {
+	public abstract fun send (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class afsm/runtime/AfsmConfig {

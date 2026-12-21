@@ -99,3 +99,7 @@ entry/exit work. Tests remain authoritative for payloads and no-op decisions.
 The former fourth Effect type, effect operation, topology labels, and UI output
 channel were removed before publication. Historical design steps remain in the
 decision and implementation logs.
+
+## Command handler receiver
+
+Use `commandHandler = { command -> send(resultEvent) }`. The host supplies an `AfsmCommandScope<E>` receiver for each command. Its suspending `send` enqueues typed events with the existing cancellation and ordering rules.

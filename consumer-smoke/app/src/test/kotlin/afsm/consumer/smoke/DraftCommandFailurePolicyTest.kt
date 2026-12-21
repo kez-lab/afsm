@@ -31,7 +31,7 @@ class DraftCommandFailurePolicyTest {
                 data = DraftData(title = "Plan"),
             ),
             reducer = draftStateMachine,
-            commandHandler = AfsmCommandHandler { _: DraftCommand, _ ->
+            commandHandler = AfsmCommandHandler { _: DraftCommand ->
                 error("writer misconfigured")
             },
             scope = hostScope,

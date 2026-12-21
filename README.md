@@ -275,7 +275,7 @@ class DraftViewModel(
 ) : ViewModel() {
     private val host = afsmHost(
         machine = draftMachine,
-        commandHandler = { command: DraftCommand, send ->
+        commandHandler = { command: DraftCommand ->
             when (command) {
                 is DraftCommand.SaveDraft -> {
                     repository.save(command.title)
@@ -368,7 +368,7 @@ screen alive and reports the problem through `AfsmConfig.logger`, which is
 ```kotlin
 private val host = afsmHost(
     machine = draftMachine,
-    commandHandler = { command, send -> /* ... */ },
+    commandHandler = { command -> /* ... */ },
     config = if (BuildConfig.DEBUG) {
         AfsmConfig.strict(logger = androidAfsmLogger)
     } else {

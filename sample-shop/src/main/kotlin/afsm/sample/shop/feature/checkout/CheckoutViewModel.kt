@@ -25,7 +25,7 @@ class CheckoutViewModel(
         machine = checkoutStateMachine,
         config = shopAfsmConfig(),
         initialState = initialState,
-        commandHandler = { command: CheckoutCommand, send ->
+        commandHandler = { command: CheckoutCommand ->
             when (command) {
                 is CheckoutCommand.LoadProduct -> {
                     val product = productRepository.findProduct(command.productId)

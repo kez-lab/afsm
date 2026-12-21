@@ -275,7 +275,7 @@ class DraftViewModel(
 ) : ViewModel() {
     private val host = afsmHost(
         machine = draftMachine,
-        commandHandler = { command: DraftCommand, send ->
+        commandHandler = { command: DraftCommand ->
             when (command) {
                 is DraftCommand.SaveDraft -> {
                     repository.save(command.title)
@@ -368,7 +368,7 @@ baseline 디렉터리가 있으면 `verifyAfsmMmd`가 `check`에 연결되므로
 ```kotlin
 private val host = afsmHost(
     machine = draftMachine,
-    commandHandler = { command, send -> /* ... */ },
+    commandHandler = { command -> /* ... */ },
     config = if (BuildConfig.DEBUG) {
         AfsmConfig.strict(logger = androidAfsmLogger)
     } else {

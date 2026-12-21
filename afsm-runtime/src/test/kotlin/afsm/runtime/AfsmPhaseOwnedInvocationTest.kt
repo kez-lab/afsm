@@ -34,7 +34,7 @@ class AfsmPhaseOwnedInvocationTest {
         val host = AfsmHost(
             initialState = InvocationState.Editing,
             reducer = invocationReducer(),
-            commandHandler = AfsmCommandHandler { command: InvocationCommand, send ->
+            commandHandler = AfsmCommandHandler { command: InvocationCommand ->
                 when (command) {
                     InvocationCommand.Upload -> {
                         uploadStarted.complete(Unit)
@@ -92,7 +92,7 @@ class AfsmPhaseOwnedInvocationTest {
         val host = AfsmHost(
             initialState = InvocationState.Editing,
             reducer = invocationReducer(),
-            commandHandler = AfsmCommandHandler { command: InvocationCommand, _ ->
+            commandHandler = AfsmCommandHandler { command: InvocationCommand ->
                 if (command == InvocationCommand.Upload) {
                     uploadStarted.complete(Unit)
                     try {

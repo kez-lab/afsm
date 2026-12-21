@@ -73,7 +73,7 @@ internal val consumerSmokeMachine:
 internal class ConsumerSmokeViewModel : ViewModel() {
     val host = afsmHost(
         machine = consumerSmokeMachine,
-        commandHandler = { command: SmokeCommand, send ->
+        commandHandler = { command: SmokeCommand ->
             when (command) {
                 is SmokeCommand.SaveTitle -> send(SmokeEvent.Saved)
             }

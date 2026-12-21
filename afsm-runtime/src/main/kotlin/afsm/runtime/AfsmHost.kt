@@ -312,7 +312,7 @@ public class AfsmHost<S : Any, E : Any, C : Any>(
         transition: AfsmTransition<S, C>,
         sendAllowed: () -> Boolean = { true },
     ) {
-        val send: suspend (E) -> Unit = { nextEvent ->
+        val commandScope = AfsmCommandScope<E> { nextEvent ->
             if (!sendAllowed()) {
                 throw CancellationException(
                     "Afsm invocation result was rejected after cancellation.",
@@ -328,10 +328,10 @@ public class AfsmHost<S : Any, E : Any, C : Any>(
 
         try {
             if (config.commandContext == EmptyCoroutineContext) {
-                commandHandler.handle(command = command, send = send)
+                with(commandHandler) { commandScope.handle(command) }
             } else {
                 withContext(config.commandContext) {
-                    commandHandler.handle(command = command, send = send)
+                    with(commandHandler) { commandScope.handle(command) }
                 }
             }
         } catch (throwable: CancellationException) {

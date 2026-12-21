@@ -17,7 +17,7 @@ class ProductEditorViewModel(
     private val host = afsmHost(
         machine = productEditorStateMachine,
         config = shopAfsmConfig(),
-        commandHandler = { command: ProductEditorCommand, send ->
+        commandHandler = { command: ProductEditorCommand ->
             when (command) {
                 is ProductEditorCommand.SaveDraft -> {
                     delay(120)

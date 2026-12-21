@@ -14,7 +14,7 @@ class AuthViewModel(
     private val host = afsmHost(
         machine = authStateMachine,
         config = shopAfsmConfig(),
-        commandHandler = { command: AuthCommand, send ->
+        commandHandler = { command: AuthCommand ->
             when (command) {
                 is AuthCommand.Login -> {
                     authRepository.login(

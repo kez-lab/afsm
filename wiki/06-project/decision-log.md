@@ -2073,3 +2073,7 @@ Keep the static Pages delivery and bilingual guide corpus. Improve body search,
 keyboard navigation, persistent themes, and guide-preserving section URLs without
 introducing a framework build. The simulator owns its mutable state after the
 JavaScript split; the app shell calls its public bridge only.
+
+## 2026-12-21 · Command handler receiver
+
+Use a typed `AfsmCommandScope<E>` receiver so command handlers name only the command. Migrate two-parameter lambdas and recompile consumers. The host retains control over event delivery.
