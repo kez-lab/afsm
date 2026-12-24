@@ -77,7 +77,8 @@ the engineering pages and `wiki/06-project/decision-log.md`.
 
 - The first relayed human feedback exists, but participant background, exact
   inputs, timing, and facilitator intervention are missing. The current
-  two-stage input and session record are prepared under
+  two-stage input and session record are refreshed and
+  manifest/source-copy verified under
   `afsm-first-use-review-input-effect-free/`; which Android developer will run
   it without prior Afsm context, and who will facilitate without coaching?
 - Which production-like complex screen and owning team will serve as the first

@@ -2093,3 +2093,37 @@ Moved command result delivery to the receiver in [[03-engineering/afsm-v3-execut
   evidence in `raw/verification/2026-12-24-maven-central-0.1.0/README.md`.
 - Verification: `node scripts/check-docs.mjs`; stale-coordinate and
   guide-data parity checks; Maven Central and docs endpoint HTTP 200.
+
+## [2026-12-24] usability | Two-stage Checkout AI first-use review
+
+- Ran one OpenCode agent review (`opencode/deepseek-v4.1-flash-free`) through
+  both Effect-free Checkout stages: Stage 1 `11/11` (~27 s), Stage 2 answers
+  consistent with checks (~71 s), no critical misconception. Stage 2 was not
+  rubric-blind (agent read the protocol rubric between stages), so only
+  Stage 1 is a usable AI datapoint; neither is human evidence.
+- Recorded locked answers and scores in
+  `raw/verification/2026-12-24-ai-first-use-review/`; added
+  [[05-qa/verification-report-2026-12-24-ai-first-use-review|Checkout First-Use AI Review 2026-12-24]].
+- Found `afsm-first-use-review-input-effect-free/MANIFEST.sha256` fails two
+  Stage 2 entries (changed without regeneration) and the Stage 2 snapshot is
+  stale relative to current `main`; re-prepare and add a manifest check before
+  a human session.
+- Updated current state, protocol, implementation/decision logs for the AI
+  evidence boundary and accepted doc finding on backend idempotency/unknown
+  payment recovery.
+
+## [2026-12-24] documentation | First-use input refresh and Checkout backend boundary
+
+- Refreshed `afsm-first-use-review-input-effect-free` to source commit
+  `6d1229e`, regenerated `MANIFEST.sha256`, and added
+  `scripts/verify-first-use-input.sh` as the first CI build step.
+- Updated EN/KO Checkout walkthrough and restoration policy for the backend
+  idempotency and `PaymentStatusUnknown` resolution boundary; updated bundled
+  guide data.
+- Recorded evidence in
+  `raw/verification/2026-12-24-first-use-input-refresh/README.md`; updated
+  current state, protocol, QA follow-up, open-questions wording, decision and
+  implementation logs.
+- Verification: `./scripts/verify-first-use-input.sh`, `node
+  scripts/check-docs.mjs`, `bash -n`, `git diff --check`, and
+  `./gradlew :sample-shop:verifyAfsmMmd`.

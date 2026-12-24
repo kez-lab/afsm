@@ -3632,3 +3632,55 @@ Verification:
 - `./gradlew :afsm-core:test :afsm-runtime:test :afsm-viewmodel:test
   :afsm-test:test` passed on `6e41dd6`.
 - Evidence: `raw/verification/2026-12-24-maven-central-0.1.0/README.md`.
+
+## [2026-12-24] usability | Two-stage Checkout AI first-use review
+
+Change:
+
+- Ran one constrained AI review (OpenCode, `opencode/deepseek-v4.1-flash-free`)
+  through both Effect-free Checkout first-use stages; Stage 1 `11/11` (~27 s)
+  and Stage 2 answers consistent with checks (~71 s). Stage 2 was
+  rubric-exposed (same agent read the protocol rubric between stages), so only
+  Stage 1 is a usable AI comprehension datapoint; locked answers are under
+  `raw/verification/2026-12-24-ai-first-use-review/`.
+
+Findings:
+
+- `afsm-first-use-review-input-effect-free/MANIFEST.sha256` fails for
+  `stage-2/README.md` and `stage-2/.../CheckoutViewModel.kt` (changed in
+  `c72437c` and `682b9ca` without regeneration; no script guards it).
+- The pinned Stage 2 README/ViewModel are stale relative to current `main`
+  (pre-0.1.0 wording, old handler shape); re-prepare and manifest-verify before
+  a human session.
+- Repeated first-read hesitations: `command { ... }` execution vs declaration,
+  transition payload visibility, missing type declarations in the unit.
+- Accepted doc finding: state publicly that remote payment idempotency and
+  `PaymentStatusUnknown` recovery are backend responsibilities not proven by
+  the sample.
+
+## [2026-12-24] docs | Refresh first-use input, add gate, document backend boundary
+
+Change:
+
+- Refreshed the two-stage Checkout input to source commit `6d1229e`: updated
+  Stage 2 `README.md` and `CheckoutViewModel.kt`, source commit/facilitator
+  record, and regenerated `MANIFEST.sha256`.
+- Added `scripts/verify-first-use-input.sh` (manifest plus all ten copied-source
+  parity checks) and wired it as the first CI job step.
+- Updated `docs/checkout-walkthrough.{md,ko.md}` and
+  `docs/restoration-command-ui-policy.{md,ko.md}` to state that local
+  request-id matching and `PaymentStatusUnknown` do not prove remote
+  idempotency or payment recovery; backend status lookup and idempotency are
+  required.
+- Regenerated the two affected `docs/js/guide-data.js` entries and synced wiki
+  current-state, protocol, QA, decision, and raw evidence.
+
+Verification:
+
+- `./scripts/verify-first-use-input.sh` passed (12 manifest entries and all
+  copied sources match current files).
+- `node scripts/check-docs.mjs` passed (language reset, four examples, and all
+  12 EN/KO bundled guides match Markdown sources).
+- `bash -n scripts/verify-first-use-input.sh`, `git diff --check`, and
+  `./gradlew :sample-shop:verifyAfsmMmd --no-daemon --console=plain` passed.
+- Evidence: `raw/verification/2026-12-24-first-use-input-refresh/README.md`.

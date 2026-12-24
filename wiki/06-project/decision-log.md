@@ -2101,3 +2101,45 @@ Consequences:
 - The IDE plugin remains outside the Maven Central publication bundle.
 - Controlled first-use review and a production-like pilot remain open product
   proof blockers; publication does not claim product-goal completion.
+
+## 2026-12-24 · AI first-use review is supporting evidence; refresh pinned input
+
+Run the two Effect-free Checkout first-use stages with a constrained AI review
+to compare against the 2026-07-11 pre-redesign AI result. Stage 1 passed
+`11/11`, but the agent read the protocol rubric between stages so Stage 2 is
+rubric-exposed and only informational. Does not count as human evidence, and
+its prior in-session exposure and parallel tool reads make timing
+non-comparable.
+
+Consequences:
+
+- The pinned `afsm-first-use-review-input-effect-free` bundle is not ready for
+  a human session: `MANIFEST.sha256` fails two Stage 2 entries that were
+  changed after preparation, and the snapshot README/ViewModel predate the
+  `0.1.0` docs and `AfsmCommandScope` shape. Re-prepare from a current commit,
+  regenerate the manifest, and add a manifest verification gate.
+- Public Checkout docs should state that remote payment idempotency and
+  `PaymentStatusUnknown` recovery are backend responsibilities; the sample
+  does not pass `requestId` to the repository or prove a resolution path.
+- Keep the repeated DSL hesitations (`command` block, transition payload,
+  contract declarations) as hypotheses for the human session, not accepted
+  redesigns.
+
+## 2026-12-24 · Pinned review input is CI-verified; payment recovery stays backend-owned
+
+Re-preparing a participant snapshot once is insufficient if copied sources can
+drift silently. Treat the bundle as a checked artifact: copied files must stay
+byte-identical to their sources and `MANIFEST.sha256` must verify in CI before
+building.
+
+Consequences:
+
+- `scripts/verify-first-use-input.sh` is the gate for the refreshed `6d1229e`
+  bundle; any source edit requires re-copying into the bundle and regenerating
+  the manifest.
+- Public Checkout and restoration guides state that the sample proves local
+  stale-result rejection and a `PaymentStatusUnknown` hold only. Production
+  remote payment needs request-id idempotency and payment/order status lookup;
+  no runtime/API behavior changes were made.
+- Repeated `command` DSL hesitations remain unaccepted redesign hypotheses for
+  the human session; no DSL rename/change is decided here.

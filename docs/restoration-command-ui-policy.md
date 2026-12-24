@@ -54,3 +54,15 @@ new repository work.
 Payments, publishing, and other non-idempotent operations need a restoration
 policy before they are started. If completion cannot be determined after
 process death, prefer an explicit unknown state over automatic retry.
+
+`PaymentStatusUnknown(requestId)` is a visible safety hold, not a recovery
+mechanism. Local persistence can prove that a request was recorded before a
+call, but not whether a remote payment succeeded.
+
+The Checkout sample passes `requestId` through machine-event correlation but
+does not send it to `PaymentRepository.submitPayment`, and its repository has
+no remote idempotency or status lookup. A production backend must accept a
+stable idempotency/request id, deduplicate repeated submissions, and expose
+payment/order status by that id. Resolve the unknown phase only from that
+verified response through an explicit state/event, and retry only when the
+backend confirms the previous attempt did not succeed.
