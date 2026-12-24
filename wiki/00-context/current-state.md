@@ -139,15 +139,19 @@ as a baseline; `verifyAfsmMmd` compares the baseline against the machine on
   Preview and installation from Maven Central (`0.1.0`). They describe the
   0.x policy that APIs may evolve when usability or safety evidence supports a
   better design.
+- The Checkout and restoration guides state that local `requestId` matching and
+  `PaymentStatusUnknown` are safety boundaries; remote payment idempotency and
+  payment/order status lookup are backend responsibilities not proven by the
+  sample.
 - The bilingual documentation hub is publicly available at
   <https://kez-lab.org/afsm/>. `docs/release-readiness.md` records the
   published `0.1.0` artifacts and verification boundary.
 - GitHub Pages deploys on pushes to `main` that change `docs/` paths, and can
   also be dispatched manually through `.github/workflows/pages.yml`.
 - CI runs on pushes to `main` and pull requests through
-  `.github/workflows/ci.yml`: graph-plugin tests, library tests and
-  `apiCheck`, sample compilation/tests, `verifyAfsmMmd`, and the Maven Local
-  consumer smoke.
+  `.github/workflows/ci.yml`: first-use input manifest/source-copy parity
+  first, then graph-plugin tests, library tests and `apiCheck`, sample
+  compilation/tests, `verifyAfsmMmd`, and the Maven Local consumer smoke.
 - Pages run `51587186672` and CI run `51587186554` succeeded for release docs
   commit `6e41dd6` on 2026-12-24.
 - HTTPS content is reachable through the custom domain, but GitHub-managed
@@ -189,11 +193,11 @@ as a baseline; `verifyAfsmMmd` compares the baseline against the machine on
   insufficient to classify it as a controlled first-use session.
 - Prior constrained Checkout review is AI evidence, not human evidence.
 - A commit-pinned two-stage Effect-free Checkout input separates
-  machine/graph/tests comprehension from README/Android-boundary review. Its
-  manifest passed at preparation, but on 2026-12-24 two Stage 2 entries no
-  longer match (README/ViewModel changed without regenerating the manifest) and
-  the snapshot is stale relative to `main`; it needs re-preparation and a
-  manifest check before a human session.
+  machine/graph/tests comprehension from README/Android-boundary review. After
+  the 2026-12-24 AI review found manifest drift and a stale Stage 2 snapshot,
+  the bundle was refreshed from `6d1229e` and `scripts/verify-first-use-input.sh`
+  now verifies the manifest and all copied sources in CI; no human has
+  completed it yet.
 - A 2026-12-24 constrained AI review (DeepSeek V4.1 Flash via OpenCode) scored
   Stage 1 `11/11`; it had prior wiki-sync exposure and read the rubric before
   Stage 2 (Stage 2 is rubric-exposed only), so it is supporting AI evidence,
@@ -205,9 +209,9 @@ as a baseline; `verifyAfsmMmd` compares the baseline against the machine on
 
 ## Goal Status
 
-Afsm `0.1.0` is publicly released and locally/CI verified, and is ready for a
-controlled two-stage human review after the stale Effect-free input bundle is
-re-prepared and manifest-verified. The long-term product goal is still
+Afsm `0.1.0` is publicly released and locally/CI verified. The refreshed
+Effect-free input bundle and its CI verification gate make a controlled
+two-stage human review ready to run. The long-term product goal is still
 incomplete because no controlled Effect-free human result and no
 production-like Android pilot exist; a 2026-12-24 AI review passed the same
 reading tasks but is not human evidence. The current requirement-by-requirement

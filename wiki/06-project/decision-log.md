@@ -2124,3 +2124,22 @@ Consequences:
 - Keep the repeated DSL hesitations (`command` block, transition payload,
   contract declarations) as hypotheses for the human session, not accepted
   redesigns.
+
+## 2026-12-24 · Pinned review input is CI-verified; payment recovery stays backend-owned
+
+Re-preparing a participant snapshot once is insufficient if copied sources can
+drift silently. Treat the bundle as a checked artifact: copied files must stay
+byte-identical to their sources and `MANIFEST.sha256` must verify in CI before
+building.
+
+Consequences:
+
+- `scripts/verify-first-use-input.sh` is the gate for the refreshed `6d1229e`
+  bundle; any source edit requires re-copying into the bundle and regenerating
+  the manifest.
+- Public Checkout and restoration guides state that the sample proves local
+  stale-result rejection and a `PaymentStatusUnknown` hold only. Production
+  remote payment needs request-id idempotency and payment/order status lookup;
+  no runtime/API behavior changes were made.
+- Repeated `command` DSL hesitations remain unaccepted redesign hypotheses for
+  the human session; no DSL rename/change is decided here.

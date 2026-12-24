@@ -126,6 +126,30 @@ The ViewModel keeps machine events internal, owns repositories and
 
 Unknown payment status exists because repeating payment is unsafe.
 
+## Backend contract for payment recovery
+
+`PaymentStatusUnknown(requestId)` is a safety hold, not a payment-status lookup.
+The sample correlates results locally: the machine increments and checks
+`requestId`, and `CheckoutViewModel` persists the pending request id immediately
+before calling `PaymentRepository.submitPayment`. It does not send `requestId` to
+the repository, and the repository does not deduplicate requests or query a
+remote payment/order store. The sample therefore proves local stale-result
+rejection and prevents automatic submission after restoration; it does not prove
+remote idempotency or recovery of an unknown charge. In the sample,
+`PaymentStatusUnknown` has no machine handler or exit, so it remains a safe hold
+until application code adds a resolution path.
+
+A production payment integration owns that contract:
+
+- send a stable request id or idempotency key with each payment request and have
+  the backend deduplicate retries,
+- expose payment/order status lookup by request id or order id,
+- resolve `PaymentStatusUnknown(requestId)` from that lookup before offering a
+  new payment, and represent the verified outcome as explicit state/event.
+
+Changing the repository API or adding a resolution command is application code;
+the sample's local `requestId` matching does not provide that contract.
+
 ## Tests to read
 
 - load and unavailable paths,

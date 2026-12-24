@@ -3657,3 +3657,30 @@ Findings:
 - Accepted doc finding: state publicly that remote payment idempotency and
   `PaymentStatusUnknown` recovery are backend responsibilities not proven by
   the sample.
+
+## [2026-12-24] docs | Refresh first-use input, add gate, document backend boundary
+
+Change:
+
+- Refreshed the two-stage Checkout input to source commit `6d1229e`: updated
+  Stage 2 `README.md` and `CheckoutViewModel.kt`, source commit/facilitator
+  record, and regenerated `MANIFEST.sha256`.
+- Added `scripts/verify-first-use-input.sh` (manifest plus all ten copied-source
+  parity checks) and wired it as the first CI job step.
+- Updated `docs/checkout-walkthrough.{md,ko.md}` and
+  `docs/restoration-command-ui-policy.{md,ko.md}` to state that local
+  request-id matching and `PaymentStatusUnknown` do not prove remote
+  idempotency or payment recovery; backend status lookup and idempotency are
+  required.
+- Regenerated the two affected `docs/js/guide-data.js` entries and synced wiki
+  current-state, protocol, QA, decision, and raw evidence.
+
+Verification:
+
+- `./scripts/verify-first-use-input.sh` passed (12 manifest entries and all
+  copied sources match current files).
+- `node scripts/check-docs.mjs` passed (language reset, four examples, and all
+  12 EN/KO bundled guides match Markdown sources).
+- `bash -n scripts/verify-first-use-input.sh`, `git diff --check`, and
+  `./gradlew :sample-shop:verifyAfsmMmd --no-daemon --console=plain` passed.
+- Evidence: `raw/verification/2026-12-24-first-use-input-refresh/README.md`.

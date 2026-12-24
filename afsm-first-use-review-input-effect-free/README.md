@@ -4,12 +4,19 @@ Facilitator-only routing for the current two-stage Checkout review.
 
 ## Snapshot
 
-- Source commit: `a28bc6e9647f6c9c6e70d18aa791b61785077d90`
-- Prepared: 2026-07-17
+- Source commit: `6d1229e23a4e357c14e09e4592933c4eaf33b139`
+- Re-prepared: 2026-12-24 (supersedes the 2026-07-17 snapshot)
 - Stage 1: machine, generated graph, and transition tests only
 - Stage 2: README, Checkout flow types, ViewModel, restoration, and Compose
   boundary
-- Integrity: `MANIFEST.sha256`
+- Integrity: `MANIFEST.sha256`, verified together with source-copy parity by
+  `./scripts/verify-first-use-input.sh` (also run in CI)
+
+The 2026-12-24 refresh replaced the stale Stage 2 `README.md` and
+`CheckoutViewModel.kt` (Maven Central `0.1.0` docs, `AfsmConfig` policy, and
+`AfsmCommandScope` handler shape) and regenerated the manifest. When any copied
+source file changes, re-copy it into this bundle and regenerate the manifest;
+otherwise the verification script fails.
 
 The older `afsm-blind-review-input/` directory is an immutable snapshot of the
 pre-redesign Effect API used by the 2026-07-11 AI review. Do not substitute it

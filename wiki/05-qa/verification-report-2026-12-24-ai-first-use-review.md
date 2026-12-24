@@ -65,6 +65,16 @@ and
    that unknown-payment resolution and remote idempotency are backend
    responsibilities, not proven by the sample.
 
+## Follow-Up (2026-12-24)
+
+The pinned input was refreshed and its manifest/source-copy parity is now
+verified by `scripts/verify-first-use-input.sh` in CI, so the integrity defect
+above no longer applies to the current bundle. Public Checkout and restoration
+guides now document the backend idempotency and unknown-status resolution
+boundary. See
+`raw/verification/2026-12-24-first-use-input-refresh/README.md`. This follow-up
+does not change the AI evidence boundary or satisfy the human gate.
+
 ## Boundary
 
 This is a prompt-constrained AI review with non-zero prior exposure (the agent

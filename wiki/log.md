@@ -2111,3 +2111,19 @@ Moved command result delivery to the receiver in [[03-engineering/afsm-v3-execut
 - Updated current state, protocol, implementation/decision logs for the AI
   evidence boundary and accepted doc finding on backend idempotency/unknown
   payment recovery.
+
+## [2026-12-24] documentation | First-use input refresh and Checkout backend boundary
+
+- Refreshed `afsm-first-use-review-input-effect-free` to source commit
+  `6d1229e`, regenerated `MANIFEST.sha256`, and added
+  `scripts/verify-first-use-input.sh` as the first CI build step.
+- Updated EN/KO Checkout walkthrough and restoration policy for the backend
+  idempotency and `PaymentStatusUnknown` resolution boundary; updated bundled
+  guide data.
+- Recorded evidence in
+  `raw/verification/2026-12-24-first-use-input-refresh/README.md`; updated
+  current state, protocol, QA follow-up, open-questions wording, decision and
+  implementation logs.
+- Verification: `./scripts/verify-first-use-input.sh`, `node
+  scripts/check-docs.mjs`, `bash -n`, `git diff --check`, and
+  `./gradlew :sample-shop:verifyAfsmMmd`.

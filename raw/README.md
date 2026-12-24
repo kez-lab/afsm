@@ -30,9 +30,11 @@ This directory stores immutable source material for the project wiki.
 - `verification/2026-07-17-effect-free-first-use-preparation/`: commit-pinned two-stage participant input, manifest, source/graph parity, question coverage, and explicit no-human-result boundary for the Effect-free review.
 - `verification/2026-07-17-goal-completion-audit/`: current full release gate, Effect-free Wiki/manifest checks, named safety coverage, and explicit human/pilot proof boundary.
 - `verification/2026-07-18-github-pages-docs/`: commit-pinned Pages workflow, deployment status, public HTTP/HTTPS responses, and browser interaction evidence for the bilingual documentation hub.
+- `verification/2026-12-24-first-use-input-refresh/`: refreshed two-stage Checkout input manifest/source parity, CI verification gate, and public Checkout/restoration backend-boundary documentation; no human result.
 
 Raw files are source-of-truth evidence. The maintained synthesis lives in `wiki/`.
 
 - [2026-09-09 documentation deployment](verification/2026-09-09-docs-deployment/README.md) — Pages success and public HTTPS/browser evidence.
 - [2026-12-24 Maven Central 0.1.0 release](verification/2026-12-24-maven-central-0.1.0/README.md) — release tag, Maven Central POM reachability, docs commit CI/Pages runs, and local module test rerun.
 - [2026-12-24 Checkout first-use AI review](verification/2026-12-24-ai-first-use-review/README.md) — locked Stage 1 and Stage 2 answers/scores, timings, pinned-input manifest failure, and findings.
+- [2026-12-24 first-use input refresh](verification/2026-12-24-first-use-input-refresh/README.md) — refreshed manifest/source parity, CI verification gate, and Checkout backend-boundary docs; not human evidence.
