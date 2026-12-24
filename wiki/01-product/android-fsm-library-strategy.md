@@ -1,6 +1,6 @@
 ---
 title: Android FSM Library Strategy
-updated: 2026-07-18
+updated: 2026-12-24
 ---
 
 # Android FSM Library Strategy
@@ -35,11 +35,14 @@ UI framework.
 The active outcome-based execution plan is maintained in
 [[../06-project/long-term-goal|Afsm Long-Term Goal]].
 
-Afsm has not been publicly released. Every current API, DSL operation,
-terminology choice, module boundary, sample, and test fixture is provisional.
-Pre-release compatibility must not block a redesign that makes complex Android
-flows materially easier to read, author, or model safely. Stabilization begins
-only after evidence shows that the selected design is worth preserving.
+Afsm `0.1.0` is publicly available on Maven Central under `io.github.kez-lab`
+(Apache-2.0). During `0.x`, every current API, DSL operation, terminology
+choice, module boundary, sample, and test fixture remains provisional:
+breaking changes do not block a redesign that makes complex Android flows
+materially easier to read, author, or model safely, provided API dumps, docs,
+examples, changelog, and migration notes move in the same change. Stabilization
+beyond `0.x` begins only after evidence shows that the selected design is worth
+preserving.
 
 ## Target Users
 
@@ -53,7 +56,7 @@ The public HTML entry point is an official documentation hub, not a marketing
 landing page. A first-time Android developer should be able to open it and
 immediately find:
 
-- current release status and Maven Local installation,
+- current release status and Maven Central installation,
 - a minimal compile-oriented Draft quickstart,
 - the State/Event/Command model and Android `ViewModel` boundary,
 - a concise public API reference,

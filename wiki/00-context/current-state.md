@@ -1,13 +1,15 @@
 ---
 title: Current State
-updated: 2026-09-09
+updated: 2026-12-24
 ---
 
 # Current State
 
-Afsm is an implemented Android/Kotlin FSM toolkit in private internal beta. It
-has not been publicly released, so APIs remain redesignable when usability or
-safety evidence supports a better shape.
+Afsm is an implemented Android/Kotlin FSM toolkit. `0.1.0` was published on
+Maven Central on 2026-12-24 under the `io.github.kez-lab` group (Apache-2.0).
+During `0.x`, APIs remain redesignable when usability or safety evidence
+supports a better shape, provided the same change updates API dumps, docs,
+examples, changelog, and migration notes.
 
 ## Product Position
 
@@ -20,8 +22,11 @@ safety evidence supports a better shape.
 - Afsm targets meaningful multi-step flows, retries, async result correlation,
   and phase-dependent validity. Simple screens should keep ordinary Android
   state handling when clearer.
-- Distribution is Maven Local snapshot or direct project modules. Public
-  coordinates, license, signing, and release ownership remain undecided.
+- Distribution is Maven Central: `io.github.kez-lab:afsm-core`,
+  `afsm-runtime`, `afsm-viewmodel`, `afsm-test`, `afsm-graph-ksp`, and the
+  `io.github.kez-lab.afsm.graph` Gradle plugin at `0.1.0`. Releases use the
+  manual `.github/workflows/release.yml`; `docs/release-readiness.md` records
+  the current release status and gate.
 
 ## Current Architecture
 
@@ -37,8 +42,9 @@ Command = typed host-work request emitted by an accepted transition
 - `AfsmDefaultMachine` adds a genuine static default state.
 - Dynamic features such as Checkout supply runtime initial state to
   `afsmHost(machine, initialState)`.
-- The pure machine emits command values; `ViewModel` executes them and returns
-  typed result events through the command handler's `send` capability.
+- The pure machine emits command values; `ViewModel` executes them through an
+  `AfsmCommandHandler` whose `AfsmCommandScope<E>` receiver exposes suspending
+  `send(event)` for typed result events.
 - Product completion is state. UI-originated UI-only actions are direct UI
   callbacks. Routes may react to durable completion state for navigation.
 - There is no Effect type/channel or `afsm-compose` module.
@@ -52,10 +58,11 @@ Command = typed host-work request emitted by an accepted transition
 | `afsm-viewmodel` | `ViewModel.afsmHost(...)` and `viewModelScope` ownership |
 | `afsm-test` | Transition decision/state/command assertion helpers |
 | `afsm-graph-ksp` | `@AfsmGraph` discovery and generated registry |
-| `io.github.afsm.graph` | Gradle `.mmd` export integration |
+| `io.github.kez-lab.afsm.graph` | Gradle `.mmd` export integration |
 | `afsm-ide-plugin` | Separate Android Studio/IntelliJ inspection canvas; parses Afsm-generated MMD, uses ELK Layered for deterministic presentation layout, and renders Java2D without JCEF |
 | `sample-shop` | Auth, Checkout, Product Editor reference flows plus ordinary non-Afsm screens |
-| `consumer-smoke` | Separate Maven Local Android consumer, behavior tests, and graph generation |
+| `consumer-smoke` | Separate Android consumer resolving published artifacts, behavior tests, and graph generation |
+| `.github/workflows/release.yml` | Manual Maven Central release: validates `v<version>`, runs the local release gate, publishes signed artifacts, and compiles the consumer against Maven Central |
 | `docs/index.html` | Static English/Korean documentation hub with installation, Draft quickstart, Android integration, API reference, guides, full-text search with keyboard navigation, persistent light/dark themes, shareable guide sections, mobile navigation, and four user-driven examples with live Event/Data/phase traces |
 | `.agents/skills/use-afsm` | English Codex skill for fit assessment, external-project modeling, ViewModel integration, restoration safety, tests, and graph review |
 
@@ -94,6 +101,9 @@ Five library modules use explicit API mode/API validation: `afsm-core`,
   failing invocation cannot cancel siblings or the host.
 - `AfsmConfig.commandContext` moves command handler execution off the hosting
   dispatcher when a command calls work that is not main-safe.
+- Command handlers use `commandHandler = { command -> send(resultEvent) }`.
+  `send` is the `AfsmCommandScope<E>` receiver's suspending event-enqueue
+  capability, not a generic UI callback.
 
 ## Android Sample Shape
 
@@ -125,38 +135,48 @@ as a baseline; `verifyAfsmMmd` compares the baseline against the machine on
 
 ## Public Documentation
 
-- The English and Korean root READMEs now lead with the JCEF-free IDE Graph
-  Preview and an image rendered by the plugin's visual test. They describe the
-  current pre-release Maven Local/source-build boundary instead of claiming an
-  unverified remote artifact.
+- The English and Korean root READMEs lead with the JCEF-free IDE Graph
+  Preview and installation from Maven Central (`0.1.0`). They describe the
+  0.x policy that APIs may evolve when usability or safety evidence supports a
+  better design.
 - The bilingual documentation hub is publicly available at
-  <https://kez-lab.org/afsm/>.
-- GitHub Pages deployment remains available through the manual
-  `.github/workflows/pages.yml` dispatch, but PRs and pushes no longer start
-  hosted Actions automatically.
-- Deployment run `29631426699` published commit `6b900e0` successfully; public
-  desktop, 390px mobile, and live Draft Event/Data/Command interaction checks
-  pass with zero console warnings or errors.
+  <https://kez-lab.org/afsm/>. `docs/release-readiness.md` records the
+  published `0.1.0` artifacts and verification boundary.
+- GitHub Pages deploys on pushes to `main` that change `docs/` paths, and can
+  also be dispatched manually through `.github/workflows/pages.yml`.
+- CI runs on pushes to `main` and pull requests through
+  `.github/workflows/ci.yml`: graph-plugin tests, library tests and
+  `apiCheck`, sample compilation/tests, `verifyAfsmMmd`, and the Maven Local
+  consumer smoke.
+- Pages run `51587186672` and CI run `51587186554` succeeded for release docs
+  commit `6e41dd6` on 2026-12-24.
 - HTTPS content is reachable through the custom domain, but GitHub-managed
-  `https_enforced` remains false because its Pages certificate was not yet
-  available during verification.
+  `https_enforced` remains false.
 
 ## Current Evidence
 
-- Every pull request runs unit tests, `apiCheck`, graph verification, and the
-  Maven Local consumer smoke build through `.github/workflows/ci.yml`.
+- `0.1.0` is published on Maven Central under `io.github.kez-lab`: library and
+  graph-KSP POMs, the graph Gradle plugin, and its plugin marker resolve from
+  `repo1.maven.org`; GitHub release `v0.1.0` is published from tag `v0.1.0`.
+- `docs/release-readiness.md` records that `./scripts/verify-release-local.sh`
+  and `./scripts/verify-central-release.sh 0.1.0` passed; the central check
+  compiles the separate consumer against Maven Central with `mavenLocal()`
+  disabled.
+- CI runs on pushes to `main` and pull requests through
+  `.github/workflows/ci.yml`.
 - The full local release gate passes with Gradle 9.1.0 running on the embedded
   JBR 25.0.2, AGP 8.13.2, Kotlin 2.3.21, and KSP 2.3.10 while production
   bytecode remains targeted at JVM 17.
 - Core/runtime/ViewModel/test/sample/KSP tests and API checks pass after the
-  Effect-free migration.
+  Effect-free migration; a 2026-12-24 rerun of the core/runtime/ViewModel/test
+  module tests passed on `6e41dd6`.
 - Generated Auth, Checkout, and Product Editor graphs match the current
   executable machines.
-- A clean separate Android consumer compiles published Maven Local artifacts,
-  runs Draft ViewModel/machine and invocation tests, and generates graphs.
+- A clean separate Android consumer compiles published artifacts, runs Draft
+  ViewModel/machine and invocation tests, and generates graphs.
 - The repo-scoped `use-afsm` skill packages the current Effect-free adoption
-  contract and an external implementation pattern without guessing a public
-  artifact coordinate.
+  contract, the `io.github.kez-lab` coordinates, and an external implementation
+  pattern.
 - The IDE plugin tests, packaging checks, and Plugin Verifier pass for Android
   Studio AI-261 and IntelliJ IDEA IU-261. Android Studio-specific tests execute
   ELK layout, full-width floating canvas chrome, transition direction markers,
@@ -178,7 +198,7 @@ as a baseline; `verifyAfsmMmd` compares the baseline against the machine on
 
 ## Goal Status
 
-This redesign cycle is implemented, locally verified, and ready for a
+Afsm `0.1.0` is publicly released and locally/CI verified, and is ready for a
 controlled two-stage human review. The long-term product goal is still
 incomplete because no controlled Effect-free human result and no
 production-like Android pilot exist. The current requirement-by-requirement
