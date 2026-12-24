@@ -7,7 +7,7 @@
 Pure Kotlin state machines for `ViewModel` flows — readable in code, visible in
 the IDE, and provable in tests.
 
-[![Status](https://img.shields.io/badge/status-pre--release-F59E0B.svg)](CHANGELOG.md)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.kez-lab/afsm-core?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.kez-lab/afsm-core)
 [![IDE Graph Preview](https://img.shields.io/badge/Android%20Studio-Graph%20Preview-3DDC84?logo=androidstudio)](afsm-ide-plugin/README.md)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.3.21-7F52FF?logo=kotlin)](https://kotlinlang.org)
 [![AGP](https://img.shields.io/badge/AGP-8.13.2-3DDC84?logo=android)](https://developer.android.com)
@@ -33,16 +33,9 @@ the IDE, and provable in tests.
 
 > Use Afsm for screens with meaningful phases, retries, cancellation, or stale async results. Keep ordinary `ViewModel + StateFlow` for simple loading/content/error screens.
 
-## Quick Install (Pre-release via Maven Local)
+## Quick Install
 
-Maven Central `0.1.0` publication is pending final real-app verification. Until then, publish once to `mavenLocal()` from a clone of this repository:
-
-```bash
-./gradlew publishToMavenLocal
-./gradlew -p afsm-graph-gradle-plugin publishToMavenLocal
-```
-
-Add `mavenLocal()` to `dependencyResolutionManagement.repositories` (and `pluginManagement.repositories` if using the graph plugin), then declare:
+Afsm `0.1.0` is published on **Maven Central**. Make sure `mavenCentral()` is present in `dependencyResolutionManagement.repositories` (and `pluginManagement.repositories` if using the graph plugin), then declare:
 
 ```kotlin
 dependencies {
@@ -412,8 +405,8 @@ $skill-installer Install use-afsm from https://github.com/kez-lab/afsm/tree/main
 ```
 
 The skill checks the consumer's existing Afsm version and distribution path
-instead of guessing public coordinates. Afsm is pre-release, so breaking
-changes may appear in a later minor release with migration notes.
+instead of guessing coordinates. During `0.x`, breaking changes may appear in
+a later minor release with migration notes.
 
 ## IDE Graph Preview Plugin
 
@@ -459,7 +452,7 @@ Every pull request runs the same unit tests, `apiCheck`, graph verification, and
 the Maven Local consumer smoke build in
 [CI](.github/workflows/ci.yml).
 
-Afsm is pre-release. APIs may change when usability or safety evidence shows
+While Afsm is in `0.x`, APIs may evolve when usability or safety evidence shows
 that a better design serves real Android teams; each breaking change will carry
 API, documentation, and migration updates.
 

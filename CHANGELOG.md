@@ -1,25 +1,25 @@
 # Changelog
 
-All notable Afsm changes are documented here. Afsm is pre-release; `0.x` APIs
-may change, but every public API change must update API dumps, docs, examples,
-and verification in the same change.
+All notable Afsm changes are documented here. During `0.x`, APIs may evolve,
+and every public API change must update API dumps, docs, examples, and
+verification in the same change.
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-24
+
+Initial public release on Maven Central under `io.github.kez-lab` (Apache-2.0).
+
 ### Build and tooling
 
+- Published `afsm-core`, `afsm-runtime`, `afsm-viewmodel`, `afsm-test`,
+  `afsm-graph-ksp`, and the `io.github.kez-lab.afsm.graph` Gradle plugin
+  (`afsm-graph-gradle-plugin`) to Maven Central.
 - Upgraded the build to Gradle 9.1.0, Kotlin 2.3.21, KSP 2.3.10, and Android
   Gradle Plugin 8.13.2 so Gradle can run on Android Studio's embedded JBR 25.
   Kotlin and Java bytecode targets remain JVM 17.
 - Fixed the graph plugin's default KSP processor dependency registration so it
   reaches Android variant processor classpaths with KSP 2.3.
-
-## 0.1.0 - 2026-08-09
-
-Initial internal-beta candidate.
-
-The source and Maven Local candidate use Apache-2.0. Remote publication was not
-completed for this version.
 
 ### Runtime resilience
 
@@ -84,7 +84,7 @@ completed for this version.
 - `afsm-viewmodel` with default and dynamic-initial-state `afsmHost` overloads.
 - `afsm-test` transition assertions.
 - Generated Mermaid topology through `@AfsmGraph`, KSP registry generation, and
-  the `io.github.afsm.graph` Gradle plugin.
+  the `io.github.kez-lab.afsm.graph` Gradle plugin.
 - Auth, Checkout, and Product Editor reference flows in `sample-shop`.
 - External Maven Local consumer smoke build and binary API validation.
 

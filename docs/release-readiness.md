@@ -1,7 +1,8 @@
 # Afsm Release Readiness
 
-Afsm is a pre-release build currently verified through source and Maven Local.
-The `0.1.0` Maven Central release has not been verified as published.
+Afsm `0.1.0` is published on **Maven Central** and verified through both the
+local release gate and external Maven Central consumption
+(`./scripts/verify-central-release.sh 0.1.0`).
 
 ## Local release gate
 

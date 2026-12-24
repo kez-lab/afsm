@@ -7,7 +7,7 @@
 코드로 읽고, IDE에서 보고, 테스트로 증명하는 `ViewModel` 흐름용 순수
 Kotlin 상태 머신입니다.
 
-[![Status](https://img.shields.io/badge/status-pre--release-F59E0B.svg)](CHANGELOG.md)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.kez-lab/afsm-core?label=Maven%20Central)](https://central.sonatype.com/artifact/io.github.kez-lab/afsm-core)
 [![IDE Graph Preview](https://img.shields.io/badge/Android%20Studio-Graph%20Preview-3DDC84?logo=androidstudio)](afsm-ide-plugin/README.md)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.3.21-7F52FF?logo=kotlin)](https://kotlinlang.org)
 [![AGP](https://img.shields.io/badge/AGP-8.13.2-3DDC84?logo=android)](https://developer.android.com)
@@ -33,16 +33,9 @@ Kotlin 상태 머신입니다.
 
 > 의미 있는 단계, 재시도, 취소, 오래된 비동기 결과 처리가 필요한 복잡한 화면에 Afsm을 사용하세요. 단순한 로딩/콘텐츠/에러 화면은 일반 `ViewModel + StateFlow`가 더 간결합니다.
 
-## 빠른 설치 (Pre-release · Maven Local)
+## 빠른 설치
 
-Maven Central `0.1.0` 정식 배포는 실전 앱 검증 이후 진행할 예정입니다. 그전에는 저장소를 clone한 뒤 `mavenLocal()`에 한 번 게시해서 바로 사용할 수 있습니다.
-
-```bash
-./gradlew publishToMavenLocal
-./gradlew -p afsm-graph-gradle-plugin publishToMavenLocal
-```
-
-consumer 프로젝트의 `dependencyResolutionManagement.repositories` (그래프 플러그인 사용 시 `pluginManagement.repositories` 포함)에 `mavenLocal()`을 추가한 뒤 아래 의존성을 선언합니다:
+Afsm `0.1.0`은 **Maven Central**에 공개되어 있습니다. `dependencyResolutionManagement.repositories` (그래프 플러그인 사용 시 `pluginManagement.repositories` 포함)에 `mavenCentral()`이 설정되어 있다면 아래 의존성을 바로 선언할 수 있습니다:
 
 ```kotlin
 dependencies {
@@ -413,7 +406,7 @@ $skill-installer Install use-afsm from https://github.com/kez-lab/afsm/tree/main
 ```
 
 스킬은 consumer 프로젝트의 기존 Afsm 버전과 배포 경로를 먼저 확인합니다.
-Afsm은 pre-release이며, 이후 minor 릴리스에서 호환성이 깨질 경우
+`0.x` 버전 동안에는 이후 minor 릴리스에서 호환성이 깨질 경우
 마이그레이션 안내를 함께 제공합니다.
 
 ## IDE Graph Preview 플러그인
@@ -459,7 +452,7 @@ cd afsm-ide-plugin
 모든 pull request는 동일한 단위 테스트, `apiCheck`, 그래프 검증, Maven Local
 consumer smoke 빌드를 [CI](.github/workflows/ci.yml)에서 실행합니다.
 
-Afsm은 pre-release입니다. 실제 Android 팀의 사용성과 안전성을 더 높인다는
+`0.x` 버전 동안 실제 Android 팀의 사용성과 안전성을 더 높인다는
 근거가 있다면 API는 변경될 수 있으며, 호환성을 깨는 변경에는 API·문서·
 마이그레이션 안내를 함께 제공합니다.
 

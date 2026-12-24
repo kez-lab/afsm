@@ -8,14 +8,9 @@ in English or Korean, start with the [bilingual documentation hub](index.html).
 
 ## 1. Add the modules
 
-Afsm is currently a pre-release source build. From a repository clone, publish
-the libraries to Maven Local and add `mavenLocal()` to the consuming project's
-dependency repositories:
-
-```bash
-./gradlew publishToMavenLocal
-./gradlew -p afsm-graph-gradle-plugin publishToMavenLocal
-```
+Afsm `0.1.0` is published on Maven Central. Ensure `mavenCentral()` is included
+in your project's `dependencyResolutionManagement.repositories` (and
+`pluginManagement.repositories` if you use the graph plugin), then declare:
 
 ```kotlin
 dependencies {

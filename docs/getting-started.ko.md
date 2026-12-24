@@ -8,14 +8,10 @@
 
 ## 1. 모듈 추가
 
-Afsm은 현재 pre-release source build입니다. 저장소 clone에서 라이브러리를
-Maven Local에 게시하고, consumer 프로젝트의 dependency repository에
-`mavenLocal()`을 추가하세요.
-
-```bash
-./gradlew publishToMavenLocal
-./gradlew -p afsm-graph-gradle-plugin publishToMavenLocal
-```
+Afsm `0.1.0`은 Maven Central에 공개되어 있습니다. 프로젝트의
+`dependencyResolutionManagement.repositories`(그래프 플러그인 사용 시
+`pluginManagement.repositories` 포함)에 `mavenCentral()`을 추가한 뒤 아래
+의존성을 선언하세요.
 
 ```kotlin
 dependencies {

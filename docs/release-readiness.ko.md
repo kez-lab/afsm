@@ -1,7 +1,8 @@
 # Afsm 릴리스 준비 상태 (Release Readiness)
 
-Afsm은 현재 source와 Maven Local 경로로 검증된 pre-release 빌드입니다.
-Maven Central `0.1.0` 공개는 아직 확인되지 않았습니다.
+Afsm `0.1.0`은 **Maven Central**에 공개되었으며, 로컬 릴리스 게이트와
+Maven Central 실소비 검증(`./scripts/verify-central-release.sh 0.1.0`)을
+모두 통과했습니다.
 
 ---
 
