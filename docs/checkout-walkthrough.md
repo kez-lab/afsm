@@ -55,6 +55,8 @@ Entering `ProductLoading` emits `LoadProduct`. Entering
 ```kotlin
 phase<CheckoutPhase.PaymentInProgress> {
     onEnter {
+        // Records a SubmitPayment Command value in the transition result;
+        // CheckoutViewModel's commandHandler submits the payment.
         command("SubmitPayment") {
             CheckoutCommand.SubmitPayment(
                 requestId = phase.requestId,
@@ -65,8 +67,9 @@ phase<CheckoutPhase.PaymentInProgress> {
 }
 ```
 
-The command is a value. `CheckoutViewModel` performs repository work and returns
-the result as an event.
+The `command(...) { ... }` block records a `Command` value; it does not call the
+payment repository. `CheckoutViewModel`'s `commandHandler` executes the command
+and sends the result back as an event.
 
 ## Stale-result safety
 

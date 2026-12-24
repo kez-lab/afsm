@@ -27,13 +27,15 @@ Event는 사용자의 의도나 비동기 Command 작업의 완료 결과를 나
 
 ## Command는 외부 작업입니다
 
-순수 Reducer 내부에서 실행할 수 없는 Repository, DB, 타이머, 네트워크, 외부 SDK 호출은 Command로 발행합니다. ViewModel이 Command를 실행하고, 결과를 새 Event로 머신에 전달합니다.
+순수 Reducer 내부에서 실행할 수 없는 Repository, DB, 타이머, 네트워크, 외부 SDK 호출은 Command로 발행합니다. `command(...) { ... }` 블록은 전이 결과에 `Command` 값을 기록할 뿐 실제 작업을 실행하지 않습니다. `ViewModel`의 `commandHandler`가 기록된 Command를 실행하고, 결과를 새 Event로 머신에 전달합니다.
 
 어떤 Phase에 진입했을 때 즉시 시작되어야 하는 작업은 `onEnter` 진입 커맨드를 활용하세요:
 
 ```kotlin
 phase(CheckoutPhase.ProductLoading) {
     onEnter {
+        // 전이 결과에 LoadProduct Command 값을 기록하며,
+        // 실제 조회는 CheckoutViewModel의 commandHandler가 실행합니다.
         command("LoadProduct") {
             CheckoutCommand.LoadProduct(data.productId)
         }

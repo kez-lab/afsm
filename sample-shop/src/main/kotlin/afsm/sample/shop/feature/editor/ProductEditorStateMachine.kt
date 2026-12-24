@@ -58,6 +58,8 @@ internal val productEditorStateMachine:
         phase(ProductEditorPhase.SavingDraft) {
             onEnter {
                 updateData { copy(errorMessage = null) }
+                // Records a SaveDraft Command value in the transition result;
+                // ProductEditorViewModel's commandHandler executes the save.
                 command(label = "SaveDraft") {
                     ProductEditorCommand.SaveDraft(data.draft)
                 }

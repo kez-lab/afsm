@@ -98,6 +98,8 @@ val draftMachine: AfsmDefaultMachine<DraftState, DraftEvent, DraftCommand> =
 
         phase(DraftPhase.Saving) {
             onEnter {
+                // 전이 결과에 SaveDraft Command 값을 기록하며,
+                // 실제 저장 작업은 DraftViewModel의 commandHandler가 실행합니다.
                 command("SaveDraft") { DraftCommand.SaveDraft(data.title) }
             }
 
@@ -114,6 +116,10 @@ val draftMachine: AfsmDefaultMachine<DraftState, DraftEvent, DraftCommand> =
         phase(DraftPhase.Saved)
     }
 ```
+
+`command(...) { ... }` 블록은 전이 결과에 `Command` 값을 기록할 뿐 저장 코드를
+실행하지 않습니다. `ViewModel`의 `commandHandler`가 기록된 Command를 실행하고
+결과를 Event로 되돌려 보냅니다(6단계).
 
 `SaveClicked`처럼 하나의 이벤트에 대해 이름 있는 조건 분기 결과가 여러 개 있을 때만 `case`를 사용합니다. 조건 없는 규칙이라면 `on<Event>` 블록 내부에서 `updateData`, `command`, `transitionTo`를 직접 호출하세요.
 

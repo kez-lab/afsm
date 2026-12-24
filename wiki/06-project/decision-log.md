@@ -2143,3 +2143,23 @@ Consequences:
   no runtime/API behavior changes were made.
 - Repeated `command` DSL hesitations remain unaccepted redesign hypotheses for
   the human session; no DSL rename/change is decided here.
+
+## 2026-12-25 · Keep command vocabulary; explain the first command block at point of use
+
+Keep `State` / `Event` / `Command`, `command(...)`, and `commandHandler` after
+reviewing alternatives. In an Android-bound FSM, `Command` names the boundary
+object the machine hands to the `ViewModel` host; the `command` block only
+records that value in the transition result.
+
+Alternatives were rejected for vocabulary fit: `emit` overlaps with Kotlin
+Flow, `request` reads like a network API call, and `factory` or `addCommand`
+expose implementation mechanics instead of the host-work boundary.
+
+Consequences:
+
+- Public English/Korean guides, READMEs, bundled guide data, and
+  compiled/sample examples show an immediate comment or note at the first
+  `command(...)` block: it records a `Command` value, and the `ViewModel`'s
+  `commandHandler` executes the actual work.
+- No DSL, API, runtime, or sample behavior change; human first-use evidence is
+  still required to judge whether the explanation is sufficient.

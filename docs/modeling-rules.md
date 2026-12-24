@@ -27,13 +27,17 @@ verb-named ViewModel functions such as `pay()`, `retry()`, or
 ## Command is external work
 
 Use a command for repository, database, timer, network, or SDK work that cannot
-run in a pure reducer. Execute it in `ViewModel`, then dispatch a result event.
+run in a pure reducer. The `command(...) { ... }` block records a `Command`
+value in the transition result; it does not execute the work. Execute the
+recorded command in `ViewModel`'s `commandHandler`, then dispatch a result event.
 
 Prefer entry commands when entering a phase means work must begin:
 
 ```kotlin
 phase(CheckoutPhase.ProductLoading) {
     onEnter {
+        // Records a LoadProduct Command value; CheckoutViewModel's
+        // commandHandler performs the actual repository call.
         command("LoadProduct") {
             CheckoutCommand.LoadProduct(data.productId)
         }

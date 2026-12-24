@@ -34,6 +34,8 @@ stateDiagram-v2
 ```kotlin
 on<AuthEvent.SubmitClicked> {
     case("login form", condition = { data.canSubmitLoginRequest() }) {
+        // 전이 결과에 Login Command 값을 기록하며,
+        // 실제 인증 요청은 AuthViewModel의 commandHandler가 실행합니다.
         command("Login") {
             AuthCommand.Login(data.form.email, data.form.password)
         }
@@ -56,6 +58,10 @@ on<AuthEvent.SubmitClicked> {
     }
 }
 ```
+
+`command(...) { ... }` 블록은 `Login`과 `Register` Command 값을 기록할 뿐 인증
+요청을 수행하지 않습니다. `AuthViewModel`의 `commandHandler`가 기록된 명령을
+실행합니다.
 
 ---
 

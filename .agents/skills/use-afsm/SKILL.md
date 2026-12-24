@@ -81,7 +81,8 @@ weaken an existing test merely to fit the new machine.
 - Leave impossible event/phase pairs invalid, or use `invalid` when an explicit
   rejection reason improves the contract.
 - Emit `Command` values for external work; never call Android or repository
-  APIs from the reducer.
+  APIs from the reducer. A `command(...) { ... }` block records a `Command`
+  value in the transition result; the ViewModel's `commandHandler` executes it.
 - Prefer `onEnter` commands when entering a phase means work must begin.
 - Keep request identifiers in active state or phase payloads when async results
   can arrive late.

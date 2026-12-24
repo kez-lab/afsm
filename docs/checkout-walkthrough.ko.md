@@ -56,6 +56,8 @@ private val host = afsmHost(
 ```kotlin
 phase<CheckoutPhase.PaymentInProgress> {
     onEnter {
+        // 전이 결과에 SubmitPayment Command 값을 기록하며,
+        // 실제 결제 제출은 CheckoutViewModel의 commandHandler가 합니다.
         command("SubmitPayment") {
             CheckoutCommand.SubmitPayment(
                 requestId = phase.requestId,
@@ -66,7 +68,9 @@ phase<CheckoutPhase.PaymentInProgress> {
 }
 ```
 
-Command는 값(Value)일 뿐이며, `CheckoutViewModel`이 실제 결제 API를 호출하고 결과를 머신에 Event로 전달합니다.
+`command(...) { ... }` 블록은 `Command` 값을 기록할 뿐 결제 Repository를
+호출하지 않습니다. `CheckoutViewModel`의 `commandHandler`가 명령을 실행하고
+결과를 Event로 되돌려 보냅니다.
 
 ---
 

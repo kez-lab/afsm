@@ -64,6 +64,8 @@ internal val authStateMachine:
                             errorMessage = null,
                         )
                     }
+                    // Records a Login Command value in the transition result;
+                    // AuthViewModel's commandHandler executes the auth request.
                     command(label = "Login") {
                         AuthCommand.Login(
                             email = data.form.email,

@@ -285,6 +285,8 @@ sealed interface DraftCommand {
 
     phase(DraftPhase.Saving) {
         onEnter {
+            // Records a SaveDraft Command value in the transition result;
+            // DraftViewModel's commandHandler executes the actual save.
             command("SaveDraft") { DraftCommand.SaveDraft(data.title) }
         }
         on&lt;DraftEvent.DraftSaveCompleted&gt; {
@@ -304,8 +306,8 @@ sealed interface DraftCommand {
 
           <div class="callout">
             <strong><span data-lang="en" lang="en">Why <code>Command</code> is a value</span><span data-lang="ko" lang="ko"><code>Command</code>가 값인 이유</span></strong>
-            <span data-lang="en" lang="en">The pure machine does not call a repository, database, timer, or SDK. It emits work for the Android host to execute, which keeps transitions deterministic and JVM-testable.</span>
-            <span data-lang="ko" lang="ko">순수 머신은 repository, database, timer, SDK를 직접 호출하지 않습니다. Android host가 실행할 작업을 값으로 내보내므로 전이는 결정적이고 JVM에서 테스트할 수 있습니다.</span>
+            <span data-lang="en" lang="en">The pure machine does not call a repository, database, timer, or SDK. The <code>command</code> block records a <code>Command</code> value in the transition result, and the ViewModel's <code>commandHandler</code> executes it. This keeps transitions deterministic and JVM-testable.</span>
+            <span data-lang="ko" lang="ko">순수 머신은 repository, database, timer, SDK를 직접 호출하지 않습니다. <code>command</code> 블록은 전이 결과에 <code>Command</code> 값을 기록하며, 실제 실행은 ViewModel의 <code>commandHandler</code>가 합니다. 덕분에 전이는 결정적이고 JVM에서 테스트할 수 있습니다.</span>
           </div>
 
           <p><a href="https://github.com/kez-lab/afsm/blob/main/docs/getting-started.md" target="_blank" rel="noopener noreferrer"><span data-lang="en" lang="en">Continue with the complete Draft tutorial →</span><span data-lang="ko" lang="ko">전체 Draft 튜토리얼 계속 읽기 →</span></a></p>
@@ -433,7 +435,7 @@ sealed interface DraftCommand {
                 <tr><td>on&lt;Event&gt;</td><td><span data-lang="en" lang="en">Handle a typed Event in the current Phase.</span><span data-lang="ko" lang="ko">현재 Phase에서 typed Event 처리.</span></td></tr>
                 <tr><td>updateData</td><td><span data-lang="en" lang="en">Update durable extended state.</span><span data-lang="ko" lang="ko">지속되는 extended state 업데이트.</span></td></tr>
                 <tr><td>transitionTo</td><td><span data-lang="en" lang="en">Change Phase.</span><span data-lang="ko" lang="ko">Phase 변경.</span></td></tr>
-                <tr><td>command</td><td><span data-lang="en" lang="en">Emit host-executed work.</span><span data-lang="ko" lang="ko">host가 실행할 작업 방출.</span></td></tr>
+                <tr><td>command</td><td><span data-lang="en" lang="en">Record a <code>Command</code> value for <code>commandHandler</code> execution.</span><span data-lang="ko" lang="ko"><code>commandHandler</code>가 실행할 <code>Command</code> 값 기록.</span></td></tr>
                 <tr><td>case</td><td><span data-lang="en" lang="en">Name a real conditional branch.</span><span data-lang="ko" lang="ko">실제 조건 분기에 이름 부여.</span></td></tr>
                 <tr><td>ignore / invalid</td><td><span data-lang="en" lang="en">Accept an expected no-op or reject an Event.</span><span data-lang="ko" lang="ko">예상된 no-op 허용 또는 Event 거부.</span></td></tr>
                 <tr><td>onEnter / onExit</td><td><span data-lang="en" lang="en">Attach phase lifecycle actions.</span><span data-lang="ko" lang="ko">phase lifecycle action 연결.</span></td></tr>

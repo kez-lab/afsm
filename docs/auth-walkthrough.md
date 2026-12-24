@@ -31,6 +31,8 @@ three real named outcomes. They also appear in the generated graph.
 ```kotlin
 on<AuthEvent.SubmitClicked> {
     case("login form", condition = { data.canSubmitLoginRequest() }) {
+        // Records a Login Command value in the transition result;
+        // AuthViewModel's commandHandler executes the actual auth call.
         command("Login") {
             AuthCommand.Login(data.form.email, data.form.password)
         }
@@ -53,6 +55,10 @@ on<AuthEvent.SubmitClicked> {
     }
 }
 ```
+
+The `command(...) { ... }` blocks record `Login` and `Register` Command values;
+they do not perform the auth request. `AuthViewModel`'s `commandHandler` executes
+the recorded command.
 
 ## Android boundary
 

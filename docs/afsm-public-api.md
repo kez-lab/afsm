@@ -38,12 +38,18 @@ afsmMachine<Phase, Data, Event, Command> {
     phase(Phase.Idle) {
         on<Event.Start> {
             updateData { copy(error = null) }
+            // Records a StartWork Command value; the ViewModel's
+            // commandHandler executes the actual work.
             command("StartWork") { Command.StartWork }
             transitionTo(Phase.Working)
         }
     }
 }
 ```
+
+The `command(...) { ... }` block records a `Command` value in the transition
+result; it does not execute work. `ViewModel`'s `commandHandler` executes the
+recorded command and sends the result event.
 
 Main operations:
 
@@ -55,7 +61,7 @@ Main operations:
 | `on<Event.Type> { ... }` | Handle an event in the current phase |
 | `updateData { ... }` | Update extended state data |
 | `transitionTo(...)` | Change phase |
-| `command(label) { ... }` | Emit host-executed work |
+| `command(label) { ... }` | Record a `Command` value for `commandHandler` execution |
 | `case(label, condition) { ... }` | Name a real conditional branch |
 | `ignore(reason, condition?)` | Accept an intentional no-op |
 | `invalid(reason, condition?)` | Explicitly reject an event |
