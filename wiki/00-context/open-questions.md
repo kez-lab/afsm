@@ -1,6 +1,6 @@
 ---
 title: Open Questions
-updated: 2026-08-27
+updated: 2026-12-24
 ---
 
 # Open Questions
@@ -10,30 +10,29 @@ current code, tests, API dumps, public documentation, release checklist, and
 local verification. Historical alternatives and completed decisions belong in
 the engineering pages and `wiki/06-project/decision-log.md`.
 
-## Public Release and Compatibility
+## Compatibility After 0.1.0
 
-- What exact remote publication identity should the first public release use:
-  final group/artifact ids, license, repository target, SCM metadata,
-  developer/organization metadata, signing credentials, and release owner?
-- What source and binary compatibility promise should the first external beta
-  make beyond the current pre-1.0 rule that breaking changes require API dumps,
-  docs, examples, changelog, and migration notes in the same change?
+- Afsm `0.1.0` is published on Maven Central under `io.github.kez-lab`
+  (Apache-2.0), so the 0.x contract applies: breaking changes are allowed when
+  API dumps, docs, examples, changelog, and migration notes move together. What
+  source and binary compatibility promise should a later `1.0` make beyond that
+  0.x rule?
 
 ## API and Module Boundaries
 
-- Before external publication, should the executable DSL, `@AfsmGraph`, topology
+- Before API freeze (`1.0`), should the executable DSL, `@AfsmGraph`, topology
   types, and `AfsmGraphSource` remain in `afsm-core`, or should graph concerns
   move to a smaller annotation/API module? This includes deciding whether every
   `AfsmMachine` should continue to be graphable by extending
   `AfsmGraphSource`.
 - Should the current regular `AfsmConfig` constructor remain the public
   configuration surface at API freeze, or should a more evolution-friendly
-  shape be adopted before external consumers depend on it?
+  shape replace it during `0.x`?
 
 ## Advanced Runtime Scope
 
-- Should the first public release explicitly remain flat-state only, or must it
-  add hierarchical/parallel semantics? `AfsmTopologyState.parentId` exists as
+- `0.1.0` is flat-state only. Should the `0.x` line add hierarchical/parallel
+  semantics, or remain flat-state? `AfsmTopologyState.parentId` exists as
   metadata, but the executable DSL and Mermaid renderer do not implement a
   nested runtime model.
 - After the bounded phase-owned invocation implementation, does real use justify
@@ -44,8 +43,8 @@ the engineering pages and `wiki/06-project/decision-log.md`.
   without hiding ownership, preventing multiple invocations, or destabilizing
   graph/test identity?
 - Does a real flow need an explicit active-invocation capacity, or is a small
-  statically declared key set plus host lifetime sufficient for the first
-  release? Ordinary command queue capacity does not count invocation jobs.
+  statically declared key set plus host lifetime sufficient for the `0.x` line?
+  Ordinary command queue capacity does not count invocation jobs.
 - After the injected ProductEditor mock proves the suspend boundary, which real
   upload/SDK operation should serve as the production-like cancellation pilot,
   and what remote cancellation/idempotency contract does it expose?
@@ -101,11 +100,19 @@ boundary is
 - The public reading contract gives the generated graph the whole-flow view,
   the phase-local machine the exact-rule view, and tests the executable
   graph-invisible-policy view.
-- Afsm targets controlled internal beta pilots on complex flow screens; it is
+- Afsm targets complex, multi-step flow screens and controlled pilots; it is
   not a general ViewModel replacement.
-- Current distribution is Maven Local snapshot or direct project modules.
-  Remote publication identity remains open, but the present delivery path does
-  not.
+- `0.1.0` is released on Maven Central under `io.github.kez-lab`:
+  `afsm-core`, `afsm-runtime`, `afsm-viewmodel`, `afsm-test`, and
+  `afsm-graph-ksp`, with the graph plugin id `io.github.kez-lab.afsm.graph`.
+  Future releases use the manual `.github/workflows/release.yml`, and
+  `docs/release-readiness.md` records the current release status.
+- During `0.x`, breaking changes are allowed when API dumps, docs, examples,
+  changelog, and migration notes are updated in the same change.
+- Command handlers use the `AfsmCommandScope<E>` receiver shape:
+  `commandHandler = { command -> send(resultEvent) }`. Its suspending `send`
+  enqueues typed result events with the same cancellation and ordering rules as
+  the host's event queue.
 - The current public authoring direction is the phase/data executable DSL in
   `afsm-core`; older v1/v2 drafts and phased-helper proposals are historical.
 - Graphable features use a non-private stable top-level `val` machine. KSP
@@ -131,8 +138,9 @@ boundary is
   command. `onEnter { invoke(...) }` is the current phase-owned path: exit and
   host closure cancel its cooperative local job, while request ids/idempotency
   still protect work that can outlive local cancellation.
-- Invalid hosted transitions throw by default; resilient hosts may opt into
-  `AfsmInvalidTransitionPolicy.Record`.
+- Invalid hosted transitions, reducer failures, unexpected command failures,
+  and queue overflow record a diagnostic by default and keep the host usable;
+  `AfsmConfig.strict()` selects fail-fast behavior for debug builds and tests.
 - Named no-transition condition cases appear in Flow graphs. `ignore(...)` and
   `invalid(...)` are runtime decisions without graph edges. State ids provide
   default labels, while condition and command labels are explicit where useful.

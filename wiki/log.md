@@ -2056,6 +2056,40 @@
   Korean body search, keyboard guide navigation, and no browser console errors.
 - Evidence: `raw/verification/2026-09-09-docs-deployment/README.md`.
 
+## [2026-12-06] release | Coordinate namespace migration
+
+- Migrated the Maven group to `io.github.kez-lab` and the Gradle plugin id to
+  `io.github.kez-lab.afsm.graph` (`e5999d2`). CI run `47650521381` and Pages
+  run `47650521388` succeeded.
+- Updated: build files, plugin descriptors, READMEs, docs, sample, consumer
+  fixtures, and release scripts.
+
 ## 2026-12-21 · Command DSL
 
 Moved command result delivery to the receiver in [[03-engineering/afsm-v3-executable-dsl]]. Updated consumers and public examples. Tests were not run.
+
+## [2026-12-24] release | Maven Central 0.1.0 publication
+
+- Published `0.1.0` on Maven Central under `io.github.kez-lab` (Apache-2.0)
+  from tag `v0.1.0` (`a5dd8f6`); GitHub release `v0.1.0` is live. Maven
+  Central POMs for the libraries, graph plugin, and plugin marker return HTTP
+  200.
+- Updated installation docs in `README`, `docs/getting-started`,
+  `docs/release-readiness`, `CHANGELOG`, and `docs/index.html` (`6e41dd6`).
+  CI run `51587186554` and Pages run `51587186672` succeeded.
+- Evidence: `raw/verification/2026-12-24-maven-central-0.1.0/README.md`.
+
+## [2026-12-24] docs | Sync wiki and bundled guides to 0.1.0 baseline
+
+- Updated `wiki/00-context/current-state.md`, `open-questions.md`,
+  `wiki/01-product/android-fsm-library-strategy.md`,
+  `wiki/06-project/long-term-goal.md`, and the KSP page for Maven Central
+  `0.1.0`, `io.github.kez-lab` coordinates, the 0.x compatibility rule, the
+  `AfsmCommandScope` receiver, and default-record runtime behavior.
+- Regenerated the getting-started and release-readiness entries in
+  `docs/js/guide-data.js`, corrected the hosted CI statement in
+  `docs/release-readiness.md`, and aligned `use-afsm` skill coordinates.
+- Appended decision and implementation log entries; recorded the release
+  evidence in `raw/verification/2026-12-24-maven-central-0.1.0/README.md`.
+- Verification: `node scripts/check-docs.mjs`; stale-coordinate and
+  guide-data parity checks; Maven Central and docs endpoint HTTP 200.

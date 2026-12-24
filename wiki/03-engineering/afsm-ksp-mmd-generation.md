@@ -1,6 +1,6 @@
 ---
 title: Afsm KSP MMD Generation
-updated: 2026-08-27
+updated: 2026-12-24
 ---
 
 # Afsm KSP MMD Generation
@@ -32,7 +32,7 @@ runtime objects.
 
 ## Gradle Integration
 
-`io.github.afsm.graph` wires one selected Android unit-test variant, KSP, and
+`io.github.kez-lab.afsm.graph` wires one selected Android unit-test variant, KSP, and
 `generateAfsmMmd`. The processor dependency version is generated from the
 plugin's Afsm version.
 

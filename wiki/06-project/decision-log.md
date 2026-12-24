@@ -2074,6 +2074,30 @@ keyboard navigation, persistent themes, and guide-preserving section URLs withou
 introducing a framework build. The simulator owns its mutable state after the
 JavaScript split; the app shell calls its public bridge only.
 
+## 2026-12-06 · Public coordinate namespace
+
+Use `io.github.kez-lab` as the Maven group for all Afsm artifacts and
+`io.github.kez-lab.afsm.graph` as the Gradle plugin id for the 0.1.0
+publication. `io.github.afsm` coordinates remain historical pre-release
+references.
+
 ## 2026-12-21 · Command handler receiver
 
 Use a typed `AfsmCommandScope<E>` receiver so command handlers name only the command. Migrate two-parameter lambdas and recompile consumers. The host retains control over event delivery.
+
+## 2026-12-24 · 0.1.0 Maven Central release baseline
+
+Publish Afsm `0.1.0` on Maven Central under `io.github.kez-lab` with
+Apache-2.0, released from tag `v0.1.0`. During `0.x`, breaking changes remain
+allowed when API dumps, docs, examples, changelog, and migration notes are
+updated in the same change. The local release gate and the Maven Central
+consumer compile are the publication evidence.
+
+Consequences:
+
+- READMEs, getting-started, release-readiness, bundled guides, and wiki current
+  state describe Maven Central `0.1.0` installation instead of a pre-release
+  Maven Local boundary.
+- The IDE plugin remains outside the Maven Central publication bundle.
+- Controlled first-use review and a production-like pilot remain open product
+  proof blockers; publication does not claim product-goal completion.

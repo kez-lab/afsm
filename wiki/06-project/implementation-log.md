@@ -3586,3 +3586,49 @@ Conclusion:
 - Verified https://kez-lab.org/afsm/ with exact HTML/CSS/JS byte comparison,
   Korean body search, keyboard guide navigation, and no browser console errors.
 - Evidence: `raw/verification/2026-09-09-docs-deployment/README.md`.
+
+## [2026-12-06] release | Coordinate migration to io.github.kez-lab
+
+Change:
+
+- Migrated the Maven group from `io.github.afsm` to `io.github.kez-lab` and the
+  Gradle plugin id to `io.github.kez-lab.afsm.graph` across build files, plugin
+  descriptors, docs, examples, and scripts (`e5999d2`).
+- Restructured the English and Korean READMEs around the current activation and
+  installation flow.
+
+Verification:
+
+- CI run `47650521381` and Pages run `47650521388` succeeded on `e5999d2`.
+
+## [2026-12-21] runtime | Command handler scope receiver
+
+Change:
+
+- Replaced the two-parameter `AfsmCommandHandler.handle(command, dispatch)`
+  shape with an `AfsmCommandScope<E>` receiver exposing suspending `send(event)`
+  (`a5dd8f6`). Updated the API dump and migrated sample ViewModels, tests,
+  docs, and consumer fixtures.
+
+Verification:
+
+- CI run `50797777288` succeeded on `a5dd8f6`.
+
+## [2026-12-24] release | Maven Central 0.1.0 publication and docs
+
+Change:
+
+- Published `0.1.0` on Maven Central under `io.github.kez-lab` (Apache-2.0) from
+  tag `v0.1.0` (`a5dd8f6`); GitHub release `v0.1.0` is live.
+- Updated READMEs, getting-started, release-readiness, CHANGELOG, and
+  `docs/index.html` for Maven Central `0.1.0` installation (`6e41dd6`).
+
+Verification:
+
+- CI run `51587186554` and Pages run `51587186672` succeeded on `6e41dd6`.
+- Maven Central POMs for `afsm-core`, `afsm-graph-ksp`,
+  `afsm-graph-gradle-plugin`, and the plugin marker returned HTTP 200;
+  <https://kez-lab.org/afsm/> returned HTTP 200.
+- `./gradlew :afsm-core:test :afsm-runtime:test :afsm-viewmodel:test
+  :afsm-test:test` passed on `6e41dd6`.
+- Evidence: `raw/verification/2026-12-24-maven-central-0.1.0/README.md`.

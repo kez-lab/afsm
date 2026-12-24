@@ -21,8 +21,10 @@ This gate verifies:
 - command failure diagnostics and privacy defaults,
 - phase-owned invocation cancellation from an external consumer.
 
-Hosted CI is currently disabled for cost control. The local script is the
-authoritative engineering gate.
+Hosted CI runs library, graph-plugin, sample, API, graph-baseline, and Maven
+Local consumer checks on pushes and pull requests. This local release gate
+additionally verifies Maven Local publication and the clean consumer build, and
+remains the authoritative publication gate.
 
 ## Current artifacts
 

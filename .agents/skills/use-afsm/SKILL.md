@@ -38,8 +38,8 @@ Use Afsm to make one complex Android feature flow explicit without replacing
 5. Preserve observable behavior unless the request explicitly changes it.
 
 If Afsm is not already available to the consumer, report the distribution
-boundary. The bundled contract targets the repository's internal-beta snapshot;
-use the documented Maven Central coordinates; do not add Maven Local unless the
+boundary. The bundled contract targets the published Maven Central `0.1.0`
+coordinates; use the documented coordinates; do not add Maven Local unless the
 consumer is intentionally testing unpublished local changes.
 
 ### 2. Decide Whether Afsm Fits

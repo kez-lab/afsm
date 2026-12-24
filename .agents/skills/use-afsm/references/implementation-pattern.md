@@ -17,14 +17,14 @@ version.
 
 ## Dependencies
 
-Afsm's repository-current snapshot uses these module roles:
+Afsm `0.1.0` uses these published Maven Central module coordinates:
 
 ```kotlin
 dependencies {
-    implementation("io.github.afsm:afsm-core:$afsmVersion")
-    implementation("io.github.afsm:afsm-runtime:$afsmVersion")
-    implementation("io.github.afsm:afsm-viewmodel:$afsmVersion")
-    testImplementation("io.github.afsm:afsm-test:$afsmVersion")
+    implementation("io.github.kez-lab:afsm-core:$afsmVersion")
+    implementation("io.github.kez-lab:afsm-runtime:$afsmVersion")
+    implementation("io.github.kez-lab:afsm-viewmodel:$afsmVersion")
+    testImplementation("io.github.kez-lab:afsm-test:$afsmVersion")
 }
 ```
 
@@ -201,11 +201,11 @@ Use the same Afsm version for the graph plugin and KSP processor:
 ```kotlin
 plugins {
     id("com.google.devtools.ksp")
-    id("io.github.afsm.graph") version "<AFSM_VERSION>"
+    id("io.github.kez-lab.afsm.graph") version "<AFSM_VERSION>"
 }
 
 dependencies {
-    ksp("io.github.afsm:afsm-graph-ksp:<AFSM_VERSION>")
+    ksp("io.github.kez-lab:afsm-graph-ksp:<AFSM_VERSION>")
 }
 ```
 

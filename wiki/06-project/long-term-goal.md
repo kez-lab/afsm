@@ -1,6 +1,6 @@
 ---
 title: Afsm Long-Term Goal
-updated: 2026-07-17
+updated: 2026-12-24
 status: active
 ---
 
@@ -10,12 +10,14 @@ Make Afsm a product that helps real Android teams model complex screen flows
 more readably, more safely, and with less cognitive overhead than scattered
 `ViewModel` state mutations.
 
-The product outcome is authoritative. The current API, DSL, terminology,
-modules, samples, tests, graphs, and documentation are pre-release hypotheses.
-Afsm has not been publicly released, so backward compatibility with the current
-design is not a constraint. Any part may be renamed, removed, split, merged, or
-rewritten when evidence shows that another design better serves readability,
-usability, Android fit, or flow safety.
+The product outcome is authoritative. `0.1.0` is publicly released on Maven
+Central, but the `0.x` API, DSL, terminology, modules, samples, tests, graphs,
+and documentation remain hypotheses. Breaking changes are allowed when API
+dumps, docs, examples, changelog, and migration notes are updated together,
+and stabilization beyond `0.x` depends on usability, safety, Android-fit, and
+pilot evidence. Any part may be renamed, removed, split, merged, or rewritten
+when evidence shows that another design better serves readability, usability,
+Android fit, or flow safety.
 
 ## Completion Outcomes
 
@@ -90,10 +92,10 @@ usability, Android fit, or flow safety.
 - Raw evidence, canonical wiki pages, decisions, implementation logs, open
   questions, public docs, and verification reports remain synchronized with the
   current product direction and code.
-- Superseded APIs remain clearly historical and never constrain a better
-  pre-release design.
+- Superseded APIs remain clearly historical and never constrain a better 0.x
+  design.
 
-## Pre-Release Design Freedom
+## 0.x Design Freedom
 
 During this goal, Codex is authorized to propose and implement breaking
 repository changes when evidence shows a meaningful improvement, including:
@@ -156,9 +158,9 @@ When goals conflict, use this order:
 4. Idiomatic Android lifecycle and state integration.
 5. Testability, visualization, diagnostics, and tooling coherence.
 6. Implementation simplicity and maintenance cost.
-7. Pre-release compatibility with the current API.
+7. 0.x compatibility with the current API.
 
-Pre-release compatibility is last and may be discarded.
+0.x compatibility is last and may be discarded.
 
 ## Boundaries
 
