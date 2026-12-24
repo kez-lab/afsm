@@ -34,3 +34,4 @@ This directory stores immutable source material for the project wiki.
 Raw files are source-of-truth evidence. The maintained synthesis lives in `wiki/`.
 
 - [2026-09-09 documentation deployment](verification/2026-09-09-docs-deployment/README.md) — Pages success and public HTTPS/browser evidence.
+- [2026-12-24 Maven Central 0.1.0 release](verification/2026-12-24-maven-central-0.1.0/README.md) — release tag, Maven Central POM reachability, docs commit CI/Pages runs, and local module test rerun.
