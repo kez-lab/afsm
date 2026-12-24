@@ -3632,3 +3632,28 @@ Verification:
 - `./gradlew :afsm-core:test :afsm-runtime:test :afsm-viewmodel:test
   :afsm-test:test` passed on `6e41dd6`.
 - Evidence: `raw/verification/2026-12-24-maven-central-0.1.0/README.md`.
+
+## [2026-12-24] usability | Two-stage Checkout AI first-use review
+
+Change:
+
+- Ran one constrained AI review (OpenCode, `opencode/deepseek-v4.1-flash-free`)
+  through both Effect-free Checkout first-use stages; Stage 1 `11/11` (~27 s)
+  and Stage 2 answers consistent with checks (~71 s). Stage 2 was
+  rubric-exposed (same agent read the protocol rubric between stages), so only
+  Stage 1 is a usable AI comprehension datapoint; locked answers are under
+  `raw/verification/2026-12-24-ai-first-use-review/`.
+
+Findings:
+
+- `afsm-first-use-review-input-effect-free/MANIFEST.sha256` fails for
+  `stage-2/README.md` and `stage-2/.../CheckoutViewModel.kt` (changed in
+  `c72437c` and `682b9ca` without regeneration; no script guards it).
+- The pinned Stage 2 README/ViewModel are stale relative to current `main`
+  (pre-0.1.0 wording, old handler shape); re-prepare and manifest-verify before
+  a human session.
+- Repeated first-read hesitations: `command { ... }` execution vs declaration,
+  transition payload visibility, missing type declarations in the unit.
+- Accepted doc finding: state publicly that remote payment idempotency and
+  `PaymentStatusUnknown` recovery are backend responsibilities not proven by
+  the sample.

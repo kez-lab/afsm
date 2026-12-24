@@ -188,9 +188,16 @@ as a baseline; `verifyAfsmMmd` compares the baseline against the machine on
   graph-role discoverability problem, and MVI-heavy samples. Metadata is
   insufficient to classify it as a controlled first-use session.
 - Prior constrained Checkout review is AI evidence, not human evidence.
-- A commit-pinned two-stage Effect-free Checkout input now separates
+- A commit-pinned two-stage Effect-free Checkout input separates
   machine/graph/tests comprehension from README/Android-boundary review. Its
-  manifest and preparation checks pass, but no human has completed it.
+  manifest passed at preparation, but on 2026-12-24 two Stage 2 entries no
+  longer match (README/ViewModel changed without regenerating the manifest) and
+  the snapshot is stale relative to `main`; it needs re-preparation and a
+  manifest check before a human session.
+- A 2026-12-24 constrained AI review (DeepSeek V4.1 Flash via OpenCode) scored
+  Stage 1 `11/11`; it had prior wiki-sync exposure and read the rubric before
+  Stage 2 (Stage 2 is rubric-exposed only), so it is supporting AI evidence,
+  and no human has completed the two-stage input.
 - The 2026-07-17 Wiki lint reports zero legacy API hits in canonical current
   pages/public docs, zero ambiguous historical page heads, zero unindexed or
   broken wiki pages, and preserves old APIs only in explicitly historical or
@@ -199,9 +206,11 @@ as a baseline; `verifyAfsmMmd` compares the baseline against the machine on
 ## Goal Status
 
 Afsm `0.1.0` is publicly released and locally/CI verified, and is ready for a
-controlled two-stage human review. The long-term product goal is still
+controlled two-stage human review after the stale Effect-free input bundle is
+re-prepared and manifest-verified. The long-term product goal is still
 incomplete because no controlled Effect-free human result and no
-production-like Android pilot exist. The current requirement-by-requirement
+production-like Android pilot exist; a 2026-12-24 AI review passed the same
+reading tasks but is not human evidence. The current requirement-by-requirement
 proof boundary is recorded in the 2026-07-17 completion audit.
 
 ## Canonical References

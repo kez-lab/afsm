@@ -1,6 +1,6 @@
 ---
 title: Checkout First-Use Comprehension Protocol
-updated: 2026-07-17
+updated: 2026-12-24
 status: effect-free-revision-awaiting-human
 ---
 
@@ -227,3 +227,24 @@ This establishes only that the protocol is executable on a fixed current
 revision. See
 `raw/verification/2026-07-17-effect-free-first-use-preparation/README.md` and
 [[../05-qa/verification-report-2026-07-17-effect-free-first-use-preparation|Effect-Free First-Use Preparation 2026-07-17]].
+
+### 2026-12-24 AI Review and Input Integrity
+
+On 2026-12-24, one OpenCode agent review
+(`opencode/deepseek-v4.1-flash-free`) completed both Effect-free stages on the
+pinned bundle and scored Stage 1 `11/11` with no critical misconception, plus
+recorded Stage 2 answers consistent with the evaluation checks (Stage 1 ~27 s,
+Stage 2 ~71 s). The agent had prior exposure from syncing the wiki/docs earlier
+in the same session, used parallel file reads, and read the protocol rubric
+after Stage 1 lock but before opening Stage 2 (violating the private-rubric
+sequence). Stage 1 is the usable AI datapoint; Stage 2 is rubric-exposed and
+informational only. Neither is a human result.
+
+The session also found that `afsm-first-use-review-input-effect-free/MANIFEST.sha256`
+no longer verifies two Stage 2 entries (`README.md`, `CheckoutViewModel.kt`
+changed after preparation without regenerating the manifest) and that the
+pinned Stage 2 README/ViewModel are stale relative to `main`. Re-prepare the
+bundle from a current commit, regenerate the manifest, and add a manifest
+verification gate before running any human session. See
+`raw/verification/2026-12-24-ai-first-use-review/README.md` and
+[[../05-qa/verification-report-2026-12-24-ai-first-use-review|Checkout First-Use AI Review 2026-12-24]].
