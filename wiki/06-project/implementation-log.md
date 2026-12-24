@@ -3684,3 +3684,25 @@ Verification:
 - `bash -n scripts/verify-first-use-input.sh`, `git diff --check`, and
   `./gradlew :sample-shop:verifyAfsmMmd --no-daemon --console=plain` passed.
 - Evidence: `raw/verification/2026-12-24-first-use-input-refresh/README.md`.
+
+## [2026-12-25] docs | Explain first command blocks at point of use
+
+Change:
+
+- Added an immediate comment and short explanation at the first
+  `command(...) { ... }` block in English/Korean READMEs, guides, the docs hub,
+  the `use-afsm` skill, and compiled/sample example state machines.
+- Kept `State`/`Event`/`Command`, `command(...)`, and `commandHandler` names;
+  documented that the block records a Command value and the ViewModel's
+  `commandHandler` executes actual work.
+- Regenerated affected bundled guide entries and refreshed the first-use input
+  bundle (`README.md`, `CheckoutStateMachine.kt`, metadata, manifest).
+
+Verification:
+
+- `./scripts/verify-first-use-input.sh` passed.
+- `node scripts/check-docs.mjs` passed.
+- `./gradlew :sample-shop:compileDebugKotlin :sample-shop:testDebugUnitTest
+  :sample-shop:verifyAfsmMmd --no-daemon --console=plain` passed.
+- `./scripts/verify-consumer-smoke.sh --no-daemon --console=plain` passed.
+- Evidence: `raw/verification/2026-12-25-command-clarity-docs/README.md`.

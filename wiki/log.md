@@ -2127,3 +2127,19 @@ Moved command result delivery to the receiver in [[03-engineering/afsm-v3-execut
 - Verification: `./scripts/verify-first-use-input.sh`, `node
   scripts/check-docs.mjs`, `bash -n`, `git diff --check`, and
   `./gradlew :sample-shop:verifyAfsmMmd`.
+
+## [2026-12-25] documentation | Explain first command blocks at point of use
+
+- Added immediate explanations/comments at the first `command(...) { ... }`
+  block in English/Korean READMEs, guides, docs hub, `use-afsm` skill, and
+  compiled/sample examples: it records a `Command` value and the ViewModel's
+  `commandHandler` executes it.
+- Kept `Command`/`command`/`commandHandler` vocabulary unchanged; no DSL, API,
+  or runtime behavior change.
+- Regenerated bundled guide data and refreshed first-use input bundle parity.
+- Recorded evidence in
+  `raw/verification/2026-12-25-command-clarity-docs/README.md`; updated current
+  state, open questions, DSL page, decision and implementation logs.
+- Verification: `./scripts/verify-first-use-input.sh`, `node
+  scripts/check-docs.mjs`, sample compile/tests/`verifyAfsmMmd`, consumer smoke,
+  and `git diff --check`.

@@ -132,7 +132,11 @@ val draftMachine: AfsmDefaultMachine<DraftState, DraftEvent, DraftCommand> = afs
     }
 
     phase(DraftPhase.Saving) {
-        onEnter { command("SaveDraft") { DraftCommand.SaveDraft(data.title) } }
+        onEnter {
+            // Records a SaveDraft Command value; DraftViewModel's
+            // commandHandler performs the actual repository call.
+            command("SaveDraft") { DraftCommand.SaveDraft(data.title) }
+        }
         on<DraftEvent.DraftSaveCompleted> { transitionTo(DraftPhase.Saved) }
         on<DraftEvent.DraftSaveFailed> {
             updateData { data, event -> data.copy(errorMessage = event.message) }
@@ -143,6 +147,10 @@ val draftMachine: AfsmDefaultMachine<DraftState, DraftEvent, DraftCommand> = afs
     phase(DraftPhase.Saved)
 }
 ```
+
+The `command(...) { ... }` block records a `Command` value in the transition
+result; it does not run repository code. `DraftViewModel`'s `commandHandler`
+executes the recorded `DraftCommand.SaveDraft` and sends the result event.
 
 ## Three Concepts
 
@@ -231,6 +239,8 @@ val draftMachine: AfsmDefaultMachine<DraftState, DraftEvent, DraftCommand> =
 
         phase(DraftPhase.Saving) {
             onEnter {
+                // Records a SaveDraft Command value in the transition result;
+                // DraftViewModel's commandHandler executes the actual save.
                 command("SaveDraft") { DraftCommand.SaveDraft(data.title) }
             }
             on<DraftEvent.DraftSaveCompleted> {

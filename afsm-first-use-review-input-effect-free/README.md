@@ -4,13 +4,17 @@ Facilitator-only routing for the current two-stage Checkout review.
 
 ## Snapshot
 
-- Source commit: `6d1229e23a4e357c14e09e4592933c4eaf33b139`
-- Re-prepared: 2026-12-24 (supersedes the 2026-07-17 snapshot)
+- Source commit: `0728e2ac5f9c6dd4db0fdd98265ceb173e31524d`
+- Re-prepared: 2026-12-25 (supersedes the 2026-12-24 snapshot)
 - Stage 1: machine, generated graph, and transition tests only
 - Stage 2: README, Checkout flow types, ViewModel, restoration, and Compose
   boundary
 - Integrity: `MANIFEST.sha256`, verified together with source-copy parity by
   `./scripts/verify-first-use-input.sh` (also run in CI)
+
+The 2026-12-25 refresh copied the first-`command` explanation in `README.md`
+and the inline comment in `CheckoutStateMachine.kt` into the bundle and
+regenerated the manifest. Behavior and generated graph are unchanged.
 
 The 2026-12-24 refresh replaced the stale Stage 2 `README.md` and
 `CheckoutViewModel.kt` (Maven Central `0.1.0` docs, `AfsmConfig` policy, and
