@@ -1,6 +1,6 @@
 ---
 title: Open Questions
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Open Questions
@@ -147,3 +147,8 @@ boundary is
   default labels, while condition and command labels are explicit where useful.
 - The example ladder is Draft, Auth, Checkout, ProductEditor, followed by
   ordinary non-Afsm data screens as anti-examples.
+- The `State` / `Event` / `Command`, `command(...)`, and `commandHandler`
+  vocabulary stays. First-read confusion is addressed by explaining immediately
+  at the first `command` block that it records a Command value and the
+  ViewModel's `commandHandler` executes it; `emit`, `request`, `factory`, and
+  `addCommand` renames were rejected for an Android-host FSM.

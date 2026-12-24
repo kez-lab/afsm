@@ -20,8 +20,10 @@ Checkout examples:
 
 ## Commands are execution requests
 
-Machines emit command values; Android hosts execute them. Command results return
-as events. State observation itself must not trigger repository work.
+A `command(...) { ... }` block records a `Command` value in the transition result;
+it does not execute work. Android hosts execute recorded commands in
+`commandHandler` and return results as events. State observation itself must not
+trigger repository work.
 
 Sequential commands preserve accepted order. Phase-owned `invoke` work is
 cancelled when its owning phase exits.

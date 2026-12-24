@@ -94,6 +94,8 @@ val draftMachine: AfsmDefaultMachine<DraftState, DraftEvent, DraftCommand> =
 
         phase(DraftPhase.Saving) {
             onEnter {
+                // Records a SaveDraft Command value in the transition result;
+                // DraftViewModel's commandHandler executes the actual save.
                 command("SaveDraft") { DraftCommand.SaveDraft(data.title) }
             }
 
@@ -110,6 +112,10 @@ val draftMachine: AfsmDefaultMachine<DraftState, DraftEvent, DraftCommand> =
         phase(DraftPhase.Saved)
     }
 ```
+
+The `command(...) { ... }` block records a `Command` value in the transition
+result; it does not call the repository. The `ViewModel`'s `commandHandler`
+executes the recorded command and sends the result back as an event (Step 6).
 
 Use `case` only because `SaveClicked` has two real, named conditional outcomes.
 For an unconditional rule, write `updateData`, `command`, or `transitionTo`

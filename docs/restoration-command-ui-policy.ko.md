@@ -10,7 +10,10 @@
 
 ## 2. Command는 실행 요청입니다
 
-머신은 순수 값(Value)으로 Command를 발행하고, Android 호스트(ViewModel)가 이를 실행합니다. Command의 결과는 다시 Event로 머신에 전달됩니다. 상태 수집(State observation) 자체가 Repository 작업을 트리거해서는 안 됩니다.
+머신은 `command(...) { ... }` 블록으로 전이 결과에 `Command` 값을 기록할 뿐 실제
+작업을 실행하지 않습니다. Android 호스트(ViewModel)의 `commandHandler`가 기록된
+Command를 실행하고, 결과는 다시 Event로 머신에 전달됩니다. 상태 수집(State
+observation) 자체가 Repository 작업을 트리거해서는 안 됩니다.
 
 순차 Command는 발행된 순서를 엄격히 보존하며, Phase 소유의 `invoke` 비동기 작업은 해당 Phase를 벗어날 때 자동으로 취소됩니다.
 

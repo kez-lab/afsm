@@ -29,7 +29,8 @@ The UI calls verb-named ViewModel methods. It does not expose a generic MVI
 
 ## Output policy
 
-- Commands request external work from the host.
+- A `command(...) { ... }` block records a `Command` value in the transition
+  result; the `ViewModel`'s `commandHandler` executes the external work.
 - Business completion stays in state.
 - UI-only actions remain UI callbacks.
 - Routes may react to durable completion state for navigation.

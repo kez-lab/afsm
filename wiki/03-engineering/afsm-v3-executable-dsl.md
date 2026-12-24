@@ -1,6 +1,6 @@
 ---
 title: Afsm v3 Executable DSL
-updated: 2026-07-17
+updated: 2026-12-25
 status: implemented
 ---
 
@@ -103,3 +103,20 @@ decision and implementation logs.
 ## Command handler receiver
 
 Use `commandHandler = { command -> send(resultEvent) }`. The host supplies an `AfsmCommandScope<E>` receiver for each command. Its suspending `send` enqueues typed events with the existing cancellation and ordering rules.
+
+## Command block clarity (2026-12-25)
+
+Keep the `Command` / `command` / `commandHandler` vocabulary. In an Android-host
+FSM, `Command` names the typed work request the machine hands to the `ViewModel`;
+the `command(...) { ... }` block itself records that value in the transition
+result rather than executing repository work.
+
+Alternatives were reviewed and rejected: `emit` overlaps with Kotlin Flow,
+`request` reads like a network API request, and `factory` / `addCommand` expose
+implementation mechanics instead of the host-work boundary.
+
+To prevent first-read confusion without changing the DSL, public guides and
+examples put an immediate comment or note at the first `command(...) { ... }`:
+it records a `Command` value, and the `ViewModel`'s `commandHandler` executes
+the actual work. Human first-use evidence is still required to judge whether
+this clarification is sufficient.

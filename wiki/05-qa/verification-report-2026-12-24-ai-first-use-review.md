@@ -75,6 +75,15 @@ boundary. See
 `raw/verification/2026-12-24-first-use-input-refresh/README.md`. This follow-up
 does not change the AI evidence boundary or satisfy the human gate.
 
+## Follow-Up (2026-12-25)
+
+The repeated `command { ... }` hesitation is addressed at point of use: public
+English/Korean docs, bundled guides, and compiled/sample examples now explain at
+the first `command(...) { ... }` block that it records a `Command` value and the
+`ViewModel`'s `commandHandler` executes actual work. Vocabulary and runtime
+remain unchanged; see `raw/verification/2026-12-25-command-clarity-docs/README.md`.
+This does not satisfy the human first-use gate.
+
 ## Boundary
 
 This is a prompt-constrained AI review with non-zero prior exposure (the agent

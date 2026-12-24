@@ -22,6 +22,10 @@ For a feature, read:
 The role file is named `*Flow.kt`, not `*Contract.kt`, to describe product flow
 without implying an MVI contract layer.
 
+In each `*StateMachine.kt`, a `command(...) { ... }` block records a `Command`
+value in the transition result; it does not execute work. The `ViewModel`'s
+`commandHandler` executes the recorded command.
+
 ## UI boundary examples
 
 Auth UI calls `selectMode`, `updateEmail`, and `submit`. Checkout calls `pay` and

@@ -75,6 +75,8 @@ val draftStateMachine: AfsmDefaultMachine<DraftState, DraftEvent, DraftCommand> 
 
     phase(DraftPhase.Saving) {
         onEnter {
+            // Records a SaveDraft Command value in the transition result;
+            // DraftViewModel's commandHandler executes the repository save.
             command(label = "SaveDraft") {
                 DraftCommand.SaveDraft(data.title)
             }

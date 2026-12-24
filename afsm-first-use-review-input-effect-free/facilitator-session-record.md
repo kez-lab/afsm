@@ -4,8 +4,8 @@
 
 - Anonymous participant id:
 - Session date and timezone:
-- Source commit: `6d1229e23a4e357c14e09e4592933c4eaf33b139`
-  (re-prepared 2026-12-24)
+- Source commit: `0728e2ac5f9c6dd4db0fdd98265ceb173e31524d`
+  (re-prepared 2026-12-25)
 - Input manifest verified before session: yes / no
 - Delivery method: isolated attachment / copied folder / repository-local folder
 - AI used: no / yes, product and model

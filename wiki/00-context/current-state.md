@@ -1,6 +1,6 @@
 ---
 title: Current State
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Current State
@@ -42,9 +42,9 @@ Command = typed host-work request emitted by an accepted transition
 - `AfsmDefaultMachine` adds a genuine static default state.
 - Dynamic features such as Checkout supply runtime initial state to
   `afsmHost(machine, initialState)`.
-- The pure machine emits command values; `ViewModel` executes them through an
-  `AfsmCommandHandler` whose `AfsmCommandScope<E>` receiver exposes suspending
-  `send(event)` for typed result events.
+- The pure machine records command values in transition results; `ViewModel`
+  executes them through an `AfsmCommandHandler` whose `AfsmCommandScope<E>`
+  receiver exposes suspending `send(event)` for typed result events.
 - Product completion is state. UI-originated UI-only actions are direct UI
   callbacks. Routes may react to durable completion state for navigation.
 - There is no Effect type/channel or `afsm-compose` module.
@@ -143,6 +143,11 @@ as a baseline; `verifyAfsmMmd` compares the baseline against the machine on
   `PaymentStatusUnknown` are safety boundaries; remote payment idempotency and
   payment/order status lookup are backend responsibilities not proven by the
   sample.
+- English/Korean READMEs, guides, bundled guide data, and compiled/sample
+  examples explain at the first `command(...) { ... }` block that it records a
+  `Command` value in the transition result and the `ViewModel`'s
+  `commandHandler` executes the actual work; the `Command`/`command` vocabulary
+  is unchanged.
 - The bilingual documentation hub is publicly available at
   <https://kez-lab.org/afsm/>. `docs/release-readiness.md` records the
   published `0.1.0` artifacts and verification boundary.

@@ -40,12 +40,18 @@ afsmMachine<Phase, Data, Event, Command> {
     phase(Phase.Idle) {
         on<Event.Start> {
             updateData { copy(error = null) }
+            // 전이 결과에 StartWork Command 값을 기록하며,
+            // 실제 작업은 ViewModel의 commandHandler가 실행합니다.
             command("StartWork") { Command.StartWork }
             transitionTo(Phase.Working)
         }
     }
 }
 ```
+
+`command(...) { ... }` 블록은 전이 결과에 `Command` 값을 기록할 뿐 실제 작업을
+실행하지 않습니다. `ViewModel`의 `commandHandler`가 기록된 Command를 실행하고
+결과 Event를 전달합니다.
 
 ### 주요 DSL 연산자
 
@@ -57,7 +63,7 @@ afsmMachine<Phase, Data, Event, Command> {
 | `on<Event.Type> { ... }` | 현재 Phase에서 특정 Event 처리 |
 | `updateData { ... }` | Data 업데이트 |
 | `transitionTo(...)` | 다른 Phase로 전이 |
-| `command(label) { ... }` | Host가 실행할 Command 작업 방출 |
+| `command(label) { ... }` | `commandHandler`가 실행할 `Command` 값을 기록 |
 | `case(label, condition) { ... }` | 조건 분기에 이름 부여 |
 | `ignore(reason, condition?)` | 의도적인 no-op(무시) 허용 |
 | `invalid(reason, condition?)` | 명시적으로 Event 거부 |

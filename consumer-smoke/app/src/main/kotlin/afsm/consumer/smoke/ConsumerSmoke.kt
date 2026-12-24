@@ -56,6 +56,8 @@ internal val consumerSmokeMachine:
 
         phase(SmokePhase.Saving) {
             onEnter {
+                // Records a SaveTitle Command value in the transition result;
+                // ConsumerSmokeViewModel's commandHandler executes the work.
                 command(label = "SaveTitle") {
                     SmokeCommand.SaveTitle(data.title)
                 }

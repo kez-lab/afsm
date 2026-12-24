@@ -32,6 +32,8 @@ internal val checkoutStateMachine:
         phase(CheckoutPhase.ProductLoading) {
             onEnter {
                 updateData { copy(errorMessage = null) }
+                // Records a LoadProduct Command value in the transition result;
+                // CheckoutViewModel's commandHandler loads the product.
                 command(label = "LoadProduct") {
                     CheckoutCommand.LoadProduct(data.productId)
                 }

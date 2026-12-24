@@ -131,7 +131,11 @@ val draftMachine: AfsmDefaultMachine<DraftState, DraftEvent, DraftCommand> = afs
     }
 
     phase(DraftPhase.Saving) {
-        onEnter { command("SaveDraft") { DraftCommand.SaveDraft(data.title) } }
+        onEnter {
+            // 전이 결과에 SaveDraft Command 값을 기록하며,
+            // 실제 저장 작업은 DraftViewModel의 commandHandler가 실행합니다.
+            command("SaveDraft") { DraftCommand.SaveDraft(data.title) }
+        }
         on<DraftEvent.DraftSaveCompleted> { transitionTo(DraftPhase.Saved) }
         on<DraftEvent.DraftSaveFailed> {
             updateData { data, event -> data.copy(errorMessage = event.message) }
@@ -142,6 +146,10 @@ val draftMachine: AfsmDefaultMachine<DraftState, DraftEvent, DraftCommand> = afs
     phase(DraftPhase.Saved)
 }
 ```
+
+`command(...) { ... }` 블록은 전이 결과에 `Command` 값을 기록할 뿐 저장 코드를
+실행하지 않습니다. `DraftViewModel`의 `commandHandler`가 기록된
+`DraftCommand.SaveDraft`를 실행하고 결과 이벤트를 전달합니다.
 
 ## 세 가지 개념
 
@@ -230,6 +238,8 @@ val draftMachine: AfsmDefaultMachine<DraftState, DraftEvent, DraftCommand> =
 
         phase(DraftPhase.Saving) {
             onEnter {
+                // 전이 결과에 SaveDraft Command 값을 기록하며,
+                // 실제 실행은 DraftViewModel의 commandHandler가 합니다.
                 command("SaveDraft") { DraftCommand.SaveDraft(data.title) }
             }
             on<DraftEvent.DraftSaveCompleted> {

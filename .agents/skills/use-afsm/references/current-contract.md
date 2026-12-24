@@ -55,6 +55,9 @@ machine state or reducer rules.
 
 ## DSL Rules
 
+- A `command(...) { ... }` block records a `Command` value in the transition
+  result; it does not execute the work. The ViewModel's `commandHandler`
+  executes the recorded command and sends the result event.
 - Use `initial(phase, data)` only for a genuine static default.
 - Use a dynamic `AfsmMachine` plus explicit host `initialState` when runtime
   input or restoration supplies state.

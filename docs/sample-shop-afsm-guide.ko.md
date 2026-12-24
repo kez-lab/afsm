@@ -27,7 +27,7 @@ FeatureScreen.kt        Compose UI 상태 수집 및 사용자 액션 콜백 연
 FeatureStateMachineTest.kt 순수 JVM 상태 머신 단위 테스트
 ```
 
-UI는 동사형 ViewModel 메서드를 호출하며, 범용 `onEvent(Event)` MVI 함수를 노출하지 않습니다.
+UI는 동사형 ViewModel 메서드를 호출하며, 범용 `onEvent(Event)` MVI 함수를 노출하지 않습니다. 머신의 `command(...) { ... }` 블록은 전이 결과에 `Command` 값을 기록할 뿐이며, 실제 Command 실행은 `ViewModel`의 `commandHandler`가 담당합니다.
 
 ---
 

@@ -19,6 +19,10 @@
 4. **ViewModel (`*ViewModel.kt`)**: 실제 작업 실행 및 결과 반환
 5. **Screen (`*Screen.kt`)**: Compose UI 연동
 
+각 `*StateMachine.kt`의 `command(...) { ... }` 블록은 전이 결과에 `Command` 값을
+기록할 뿐 실제 작업을 실행하지 않습니다. `ViewModel`의 `commandHandler`가 기록된
+Command를 실행합니다.
+
 가이드 목록:
 - [Draft 튜토리얼 (Getting Started)](getting-started.md)
 - [Auth 가이드 (Auth Walkthrough)](auth-walkthrough.md)
