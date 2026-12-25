@@ -1,7 +1,487 @@
-// Interactive Main-Path Trace Simulator for Afsm
-// Interactive Main-Path Trace Simulator for Afsm
+// Interactive FSM Engine: Hero Live Workbench, Before/After Bug Simulator, and 4-Machine Playground
 (() => {
   const root = document.documentElement;
+  const getLanguage = () => root.dataset.language || 'en';
+  const tr = (en, ko) => (getLanguage() === 'ko' ? ko : en);
+
+  /* ========================================================================
+     1. Hero Live Interactive Workbench (Checkout Machine)
+     ======================================================================== */
+  const HERO_CHECKOUT_CODE = `val checkoutMachine = afsmMachine<Phase, Data, Event, Cmd> {
+    initial(Phase.Idle, Data(productId = 42))
+
+    phase(Phase.Idle) {
+        on<Event.ScreenEntered> {
+            transitionTo(Phase.ProductLoading)
+        }
+    }
+    phase(Phase.ProductLoading) {
+        onEnter { command("Load") { Cmd.LoadProduct(data.id) } }
+        on<Event.ProductLoaded> {
+            updateData { copy(product = event.item, error = null) }
+            transitionTo(Phase.ProductReady)
+        }
+    }
+    phase(Phase.ProductReady) {
+        on<Event.PayClicked> {
+            updateData { copy(reqId = reqId + 1, error = null) }
+            transitionTo(Phase.PaymentInProgress)
+        }
+    }
+    phase(Phase.PaymentInProgress) {
+        onEnter { command("Pay") { Cmd.SubmitPayment(data.reqId) } }
+        on<Event.PayClicked> { invalid("Already paying") }
+        on<Event.PaymentSucceeded> {
+            case("matching", { event.reqId == data.reqId }) {
+                transitionTo(Phase.Completed)
+            }
+            ignore("stale", { event.reqId != data.reqId })
+        }
+        on<Event.PaymentFailed> {
+            case("matching", { event.reqId == data.reqId }) {
+                updateData { copy(error = event.message) }
+                transitionTo(Phase.PaymentFailed)
+            }
+            ignore("stale", { event.reqId != data.reqId })
+        }
+    }
+    phase(Phase.PaymentFailed) {
+        on<Event.RetryClicked> {
+            updateData { copy(reqId = reqId + 1, error = null) }
+            transitionTo(Phase.PaymentInProgress)
+        }
+    }
+    phase(Phase.Completed)
+}`;
+
+  const heroState = {
+    phase: 'ProductReady',
+    data: { productId: 42, product: 'Afsm Pro Mug', requestId: 1, error: null },
+    lastEvent: 'ProductLoaded("Afsm Pro Mug")',
+    lastDecision: 'Transitioned',
+    lastEdgeId: 'ProductLoading->ProductReady',
+    activeCommand: null,
+    activeLines: [11, 12, 13],
+    codeTone: 'active',
+    visited: ['Idle', 'ProductLoading', 'ProductReady'],
+    assertion: 'assertTransitionedTo(Phase.ProductReady)\nassertData { product == "Afsm Pro Mug" }',
+    noteEn: 'Product loaded. Try triggering payment, then stress-test double-click or stale response.',
+    noteKo: '상품이 준비되었습니다. 결제를 시작한 뒤 결제 연타나 오래된 응답 역전을 직접 눌러보세요.',
+  };
+
+  function heroDispatch(action) {
+    const prevPhase = heroState.phase;
+    if (action === 'reset') {
+      Object.assign(heroState, {
+        phase: 'Idle',
+        data: { productId: 42, product: null, requestId: 0, error: null },
+        lastEvent: 'init',
+        lastDecision: 'Initial',
+        lastEdgeId: null,
+        activeCommand: null,
+        activeLines: [2],
+        codeTone: 'active',
+        visited: ['Idle'],
+        assertion: 'assertPhase(Phase.Idle)',
+        noteEn: 'Reset to initial state. Press ScreenEntered to load the product.',
+        noteKo: '초기 상태로 돌아왔습니다. ScreenEntered를 눌러 상품을 불러오세요.',
+      });
+      renderHeroWorkbench();
+      return;
+    }
+
+    if (action === 'screen-entered') {
+      if (prevPhase === 'Idle') {
+        heroState.phase = 'ProductLoading';
+        heroState.lastEvent = 'ScreenEntered';
+        heroState.lastDecision = 'Transitioned';
+        heroState.lastEdgeId = 'Idle->ProductLoading';
+        heroState.activeCommand = 'LoadProduct(id=42)';
+        heroState.activeLines = [5, 6, 10];
+        heroState.codeTone = 'active';
+        heroState.visited.push('ProductLoading');
+        heroState.assertion = 'assertTransitionedTo(Phase.ProductLoading)\nassertCommands(Command.LoadProduct(42))';
+        heroState.noteEn = 'Entered ProductLoading. onEnter recorded LoadProduct for ViewModel commandHandler.';
+        heroState.noteKo = 'ProductLoading으로 전이되었고 onEnter가 LoadProduct 커맨드를 기록했습니다.';
+      } else {
+        heroState.lastEvent = 'ScreenEntered';
+        heroState.lastDecision = 'Ignored';
+        heroState.lastEdgeId = null;
+        heroState.activeLines = [4, 5];
+        heroState.codeTone = 'warn';
+        heroState.assertion = 'assertDecision(AfsmDecision.Ignored)';
+        heroState.noteEn = `Ignored in ${prevPhase}: ScreenEntered is only handled in Idle.`;
+        heroState.noteKo = `${prevPhase} 단계에서는 ScreenEntered를 무시합니다 (Idle에서만 처리).`;
+      }
+    } else if (action === 'product-unavailable') {
+      if (prevPhase === 'ProductLoading') {
+        heroState.phase = 'ProductUnavailable';
+        heroState.data.error = 'Out of stock';
+        heroState.lastEvent = 'ProductUnavailable';
+        heroState.lastDecision = 'Transitioned';
+        heroState.lastEdgeId = 'ProductLoading->ProductUnavailable';
+        heroState.activeCommand = null;
+        heroState.activeLines = [10, 11];
+        heroState.codeTone = 'warn';
+        heroState.visited.push('ProductUnavailable');
+        heroState.assertion = 'assertTransitionedTo(Phase.ProductUnavailable)';
+        heroState.noteEn = 'Product unavailable. Flow terminated cleanly without payment UI.';
+        heroState.noteKo = '품절 상태(ProductUnavailable)로 전이되어 결제 진입을 원천 차단했습니다.';
+      } else {
+        heroState.lastEvent = 'ProductUnavailable';
+        heroState.lastDecision = 'Invalid';
+        heroState.lastEdgeId = null;
+        heroState.activeLines = [10];
+        heroState.codeTone = 'danger';
+        heroState.assertion = 'assertDecision(AfsmDecision.Invalid)';
+        heroState.noteEn = 'ProductUnavailable is only valid while ProductLoading.';
+        heroState.noteKo = 'ProductUnavailable은 ProductLoading 단계에서만 유효합니다.';
+      }
+    } else if (action === 'product-loaded') {
+      if (prevPhase === 'ProductLoading') {
+        heroState.phase = 'ProductReady';
+        heroState.data.product = 'Afsm Pro Mug';
+        heroState.data.error = null;
+        heroState.lastEvent = 'ProductLoaded("Afsm Pro Mug")';
+        heroState.lastDecision = 'Transitioned';
+        heroState.lastEdgeId = 'ProductLoading->ProductReady';
+        heroState.activeCommand = null;
+        heroState.activeLines = [11, 12, 13];
+        heroState.codeTone = 'active';
+        heroState.visited.push('ProductReady');
+        heroState.assertion = 'assertTransitionedTo(Phase.ProductReady)\nassertNoCommands()';
+        heroState.noteEn = 'Product loaded cleanly. Ready for PayClicked.';
+        heroState.noteKo = '상품 정보가 로드되어 결제 가능한 ProductReady 상태가 되었습니다.';
+      } else {
+        heroState.lastEvent = 'ProductLoaded(...)';
+        heroState.lastDecision = 'Invalid';
+        heroState.lastEdgeId = null;
+        heroState.activeLines = [9];
+        heroState.codeTone = 'danger';
+        heroState.assertion = 'assertDecision(AfsmDecision.Invalid)';
+        heroState.noteEn = `Rejected in ${prevPhase}: ProductLoaded is only accepted while ProductLoading.`;
+        heroState.noteKo = `${prevPhase} 단계에서는 ProductLoaded가 거부됩니다 (ProductLoading에서만 허용).`;
+      }
+    } else if (action === 'pay-clicked') {
+      if (prevPhase === 'ProductReady') {
+        heroState.data.requestId += 1;
+        heroState.data.error = null;
+        heroState.phase = 'PaymentInProgress';
+        heroState.lastEvent = 'PayClicked';
+        heroState.lastDecision = 'Transitioned';
+        heroState.lastEdgeId = 'ProductReady->PaymentInProgress';
+        heroState.activeCommand = `SubmitPayment(req=#${heroState.data.requestId})`;
+        heroState.activeLines = [17, 18, 19, 23];
+        heroState.codeTone = 'active';
+        heroState.visited.push('PaymentInProgress');
+        heroState.assertion = `assertTransitionedTo(Phase.PaymentInProgress)\nassertCommands(Command.SubmitPayment(${heroState.data.requestId}))`;
+        heroState.noteEn = `Payment #${heroState.data.requestId} started. Now click PayClicked again or send a stale response!`;
+        heroState.noteKo = `결제 #${heroState.data.requestId} 시작! 이제 결제 연타나 오래된 응답(Stale) 버튼을 눌러 방어 동작을 확인해보세요.`;
+      } else if (prevPhase === 'PaymentInProgress') {
+        heroState.lastEvent = 'PayClicked (Double-click!)';
+        heroState.lastDecision = 'Invalid';
+        heroState.lastEdgeId = null;
+        heroState.activeLines = [24];
+        heroState.codeTone = 'danger';
+        heroState.assertion = 'assertDecision(AfsmDecision.Invalid)\nassertNoCommands() // Duplicate charge blocked';
+        heroState.noteEn = 'Double-click blocked! Host records InvalidTransition diagnostic and emits zero commands.';
+        heroState.noteKo = '결제 연타 차단! InvalidTransition 진단을 기록하고 중복 SubmitPayment 커맨드를 내지 않습니다.';
+      } else {
+        heroState.lastEvent = 'PayClicked';
+        heroState.lastDecision = 'Invalid';
+        heroState.lastEdgeId = null;
+        heroState.activeLines = [15];
+        heroState.codeTone = 'danger';
+        heroState.assertion = 'assertDecision(AfsmDecision.Invalid)';
+        heroState.noteEn = `Cannot pay while in ${prevPhase}. Transition to ProductReady first.`;
+        heroState.noteKo = `${prevPhase} 상태에서는 결제할 수 없습니다. ProductReady 상태에서만 가능합니다.`;
+      }
+    } else if (action === 'stale-failed') {
+      const staleId = Math.max(0, heroState.data.requestId - 1);
+      if (prevPhase === 'PaymentInProgress') {
+        heroState.lastEvent = `PaymentFailed(req=#${staleId}, stale)`;
+        heroState.lastDecision = 'Ignored';
+        heroState.lastEdgeId = null;
+        heroState.activeLines = [36];
+        heroState.codeTone = 'warn';
+        heroState.assertion = `assertDecision(AfsmDecision.Ignored)\nassertPhase(Phase.PaymentInProgress)`;
+        heroState.noteEn = `Stale response #${staleId} != active #${heroState.data.requestId} safely ignored. Active payment stays intact.`;
+        heroState.noteKo = `오래된 응답(#${staleId})이 현재 요청(#${heroState.data.requestId})과 달라 안전하게 Ignored 처리되었습니다.`;
+      } else {
+        heroState.lastEvent = `PaymentFailed(req=#${staleId})`;
+        heroState.lastDecision = 'Ignored';
+        heroState.lastEdgeId = null;
+        heroState.activeLines = [36];
+        heroState.codeTone = 'warn';
+        heroState.assertion = 'assertDecision(AfsmDecision.Ignored)';
+        heroState.noteEn = `No active payment in ${prevPhase}; late callback ignored without corrupting state.`;
+        heroState.noteKo = `${prevPhase} 단계에서 뒤늦게 도착한 결제 실패 응답을 안전하게 무시했습니다.`;
+      }
+    } else if (action === 'pay-succeeded') {
+      if (prevPhase === 'PaymentInProgress') {
+        heroState.phase = 'Completed';
+        heroState.data.error = null;
+        heroState.lastEvent = `PaymentSucceeded(req=#${heroState.data.requestId})`;
+        heroState.lastDecision = 'Transitioned';
+        heroState.lastEdgeId = 'PaymentInProgress->Completed';
+        heroState.activeCommand = null;
+        heroState.activeLines = [26, 27];
+        heroState.codeTone = 'active';
+        heroState.visited.push('Completed');
+        heroState.assertion = 'assertTransitionedTo(Phase.Completed)\nassertNoCommands()';
+        heroState.noteEn = 'Matching request succeeded. Durable Completed phase reached.';
+        heroState.noteKo = '요청 ID가 일치해 Completed 단계에 도달했습니다. 화면 회전·복원에도 안전합니다.';
+      } else {
+        heroState.lastEvent = 'PaymentSucceeded';
+        heroState.lastDecision = 'Invalid';
+        heroState.lastEdgeId = null;
+        heroState.activeLines = [23];
+        heroState.codeTone = 'danger';
+        heroState.assertion = 'assertDecision(AfsmDecision.Invalid)';
+        heroState.noteEn = 'Start payment first (PayClicked) to test PaymentSucceeded.';
+        heroState.noteKo = '먼저 PayClicked로 결제를 시작해야 PaymentSucceeded를 처리할 수 있습니다.';
+      }
+    } else if (action === 'pay-failed') {
+      if (prevPhase === 'PaymentInProgress') {
+        heroState.phase = 'PaymentFailed';
+        heroState.data.error = 'Card declined';
+        heroState.lastEvent = `PaymentFailed(req=#${heroState.data.requestId})`;
+        heroState.lastDecision = 'Transitioned';
+        heroState.lastEdgeId = 'PaymentInProgress->PaymentFailed';
+        heroState.activeCommand = null;
+        heroState.activeLines = [32, 33, 34];
+        heroState.codeTone = 'warn';
+        heroState.visited.push('PaymentFailed');
+        heroState.assertion = 'assertTransitionedTo(Phase.PaymentFailed)\nassertData { error == "Card declined" }';
+        heroState.noteEn = 'Payment failed cleanly. Click RetryClicked to increment requestId and retry.';
+        heroState.noteKo = '결제 실패 상태로 전이되었습니다. RetryClicked를 누르면 새 requestId로 재시도합니다.';
+      } else {
+        heroState.lastEvent = 'PaymentFailed';
+        heroState.lastDecision = 'Invalid';
+        heroState.lastEdgeId = null;
+        heroState.activeLines = [29];
+        heroState.codeTone = 'danger';
+        heroState.assertion = 'assertDecision(AfsmDecision.Invalid)';
+        heroState.noteEn = 'Start payment first (PayClicked) before failing it.';
+        heroState.noteKo = '먼저 결제를 시작한 상태에서 실패 이벤트를 보낼 수 있습니다.';
+      }
+    } else if (action === 'retry-clicked') {
+      if (prevPhase === 'PaymentFailed') {
+        heroState.data.requestId += 1;
+        heroState.data.error = null;
+        heroState.phase = 'PaymentInProgress';
+        heroState.lastEvent = 'RetryClicked';
+        heroState.lastDecision = 'Transitioned';
+        heroState.lastEdgeId = 'PaymentFailed->PaymentInProgress';
+        heroState.activeCommand = `SubmitPayment(req=#${heroState.data.requestId})`;
+        heroState.activeLines = [40, 41, 42, 23];
+        heroState.codeTone = 'active';
+        heroState.visited.push('PaymentInProgress');
+        heroState.assertion = `assertTransitionedTo(Phase.PaymentInProgress)\nassertData { requestId == ${heroState.data.requestId} }`;
+        heroState.noteEn = `Retrying as request #${heroState.data.requestId}. Older responses (#${heroState.data.requestId - 1}) will now be ignored!`;
+        heroState.noteKo = `요청 #${heroState.data.requestId}로 재시도 중! 이제 이전 요청(#${heroState.data.requestId - 1})의 늦은 응답은 자동 무시됩니다.`;
+      } else {
+        heroState.lastEvent = 'RetryClicked';
+        heroState.lastDecision = 'Invalid';
+        heroState.lastEdgeId = null;
+        heroState.activeLines = [38];
+        heroState.codeTone = 'danger';
+        heroState.assertion = 'assertDecision(AfsmDecision.Invalid)';
+        heroState.noteEn = 'RetryClicked is only valid in PaymentFailed.';
+        heroState.noteKo = 'RetryClicked는 PaymentFailed 단계에서만 유효합니다.';
+      }
+    }
+
+    renderHeroWorkbench();
+  }
+
+  function renderHeroWorkbench() {
+    const codeHost = document.querySelector('#hero-code-lines');
+    const svgHost = document.querySelector('#hero-svg-stage');
+    const phaseEl = document.querySelector('#hero-status-phase');
+    const decEl = document.querySelector('#hero-status-decision');
+    const toastEl = document.querySelector('#hero-toast-pill');
+    const statePre = document.querySelector('#hero-state-json');
+    const assertPre = document.querySelector('#hero-test-assert');
+
+    if (codeHost && window.afsmHighlight) {
+      codeHost.innerHTML = window.afsmHighlight.renderCodeLines(
+        HERO_CHECKOUT_CODE,
+        'kotlin',
+        heroState.activeLines,
+        heroState.codeTone,
+      );
+    }
+    if (svgHost && window.afsmSvg) {
+      window.afsmSvg.renderTopology(svgHost, 'checkout', {
+        uid: 'hero',
+        phase: heroState.phase,
+        lastEdgeId: heroState.lastEdgeId,
+        lastDecision: heroState.lastDecision,
+        visited: heroState.visited,
+        onEvent: heroDispatch,
+      });
+    }
+    if (phaseEl) phaseEl.textContent = heroState.phase;
+    if (decEl) {
+      decEl.textContent = heroState.lastDecision;
+      decEl.dataset.decision = heroState.lastDecision;
+    }
+    if (toastEl) {
+      toastEl.textContent = `${heroState.lastDecision} · ${tr(heroState.noteEn, heroState.noteKo)}`;
+      toastEl.dataset.tone = heroState.lastDecision;
+    }
+    if (statePre) {
+      statePre.textContent = JSON.stringify(
+        { phase: heroState.phase, data: heroState.data, command: heroState.activeCommand },
+        null,
+        2,
+      );
+    }
+    if (assertPre) {
+      assertPre.textContent = heroState.assertion;
+    }
+  }
+
+  /* ========================================================================
+     2. Before / After Bug Simulator (Plain ViewModel vs Afsm)
+     ======================================================================== */
+  const COMPARE_SCENARIOS = {
+    'double-click': {
+      badTitle: { en: 'Plain ViewModel (Boolean flags)', ko: '일반 ViewModel (불리언 플래그)' },
+      goodTitle: { en: 'Afsm (Explicit Phase Contract)', ko: 'Afsm (명시적 Phase 계약)' },
+      badCode: `// Scattered flags — easy to miss a guard on one path
+fun onPayClick() {
+    viewModelScope.launch {
+        _ui.update { it.copy(isPaying = true) } // no check!
+        val res = payRepo.charge(orderId)       // runs twice!
+        _ui.update {
+            it.copy(isPaying = false, done = res.isSuccess)
+        }
+    }
+}`,
+      badLines: [4, 5],
+      goodCode: `phase(Phase.PaymentInProgress) {
+    onEnter {
+        command("SubmitPayment") {
+            Command.SubmitPayment(data.requestId)
+        }
+    }
+    on<Event.PayClicked> {
+        invalid("Already paying") // zero commands emitted
+    }
+}`,
+      goodLines: [7, 8],
+      badOutcome: {
+        en: 'Two coroutines race concurrently. Second tap fires a duplicate charge before the button disables or recomposes.',
+        ko: '버튼 비활성화·리컴포지션 직전 두 번째 탭이 들어오면 코루틴 두 개가 동시에 결제를 호출합니다.',
+      },
+      goodOutcome: {
+        en: 'AfsmHost serializes events FIFO. The second PayClicked hits PaymentInProgress, records InvalidTransition, and never schedules a second command.',
+        ko: 'AfsmHost가 이벤트를 FIFO로 직렬화합니다. 두 번째 PayClicked는 PaymentInProgress에서 차단되어 중복 커맨드가 생성되지 않습니다.',
+      },
+    },
+    'stale-response': {
+      badTitle: { en: 'Plain ViewModel (Late callback overwrites)', ko: '일반 ViewModel (지연 응답 덮어쓰기)' },
+      goodTitle: { en: 'Afsm (Guarded requestId matching)', ko: 'Afsm (requestId 가드 매칭)' },
+      badCode: `fun retryPayment() {
+    viewModelScope.launch {
+        val res = payRepo.charge(orderId)
+        // Attempt #1 fails AFTER Attempt #2 started!
+        if (res.isFailure) {
+            _ui.update {
+                it.copy(isPaying = false, error = "Timeout")
+            }
+        }
+    }
+}`,
+      badLines: [5, 6, 7],
+      goodCode: `on<Event.PaymentFailed> {
+    case("matching", { event.reqId == data.reqId }) {
+        updateData { copy(error = event.message) }
+        transitionTo(Phase.PaymentFailed)
+    }
+    ignore("stale", { event.reqId != data.reqId })
+}`,
+      goodLines: [6],
+      badOutcome: {
+        en: 'Timed-out Attempt #1 arrives late and flips isPaying = false while Attempt #2 is actually succeeding on the server.',
+        ko: '타임아웃된 1차 요청이 뒤늦게 도착해, 서버에서 진행 중인 2차 결제의 UI를 실패 화면으로 덮어씁니다.',
+      },
+      goodOutcome: {
+        en: 'Stale response fails the requestId guard, resolves as AfsmDecision.Ignored, and leaves the active payment untouched.',
+        ko: '오래된 응답은 requestId 가드에 걸려 AfsmDecision.Ignored로 처리되며 현재 진행 중인 결제를 건드리지 않습니다.',
+      },
+    },
+    'phase-cancel': {
+      badTitle: { en: 'Plain ViewModel (Manual Job? bookkeeping)', ko: '일반 ViewModel (수동 Job? 관리)' },
+      goodTitle: { en: 'Afsm (Phase-owned invoke cancellation)', ko: 'Afsm (Phase 소유 invoke 자동 취소)' },
+      badCode: `private var uploadJob: Job? = null
+
+fun cancelUpload() {
+    // Forgot uploadJob?.cancel() on one nav branch!
+    _ui.update { it.copy(step = Step.Editing) }
+}
+// Background upload stays alive & mutates Editing state.`,
+      badLines: [4, 7],
+      goodCode: `phase(Phase.ImageUploadInProgress) {
+    onEnter {
+        invoke(UploadKey, "StartUpload") {
+            Command.Upload(data.draft)
+        }
+    }
+    on<Event.CancelUpload> {
+        transitionTo(Phase.EditingDraft)
+    } // Leaving phase automatically cancels UploadKey!
+}`,
+      goodLines: [3, 9],
+      badOutcome: {
+        en: 'Forgetting job?.cancel() on any exit path leaks background work and causes ghost transitions after the user leaves.',
+        ko: '이탈 분기 중 한 곳이라도 job?.cancel()을 빠뜨리면 백그라운드 업로드가 계속 살아 뒤늦게 상태를 오염시킵니다.',
+      },
+      goodOutcome: {
+        en: 'invoke(key) binds coroutine lifetime to the phase itself. Any transition out of ImageUploadInProgress cancels it automatically.',
+        ko: 'invoke(key)가 비동기 작업 수명을 Phase에 묶습니다. 어떤 경로로든 Phase를 벗어나면 런타임이 자동으로 취소합니다.',
+      },
+    },
+  };
+
+  let activeCompareKey = 'double-click';
+
+  function renderCompareScenario(key) {
+    activeCompareKey = COMPARE_SCENARIOS[key] ? key : 'double-click';
+    const sc = COMPARE_SCENARIOS[activeCompareKey];
+    const badTitle = document.querySelector('#compare-bad-title');
+    const goodTitle = document.querySelector('#compare-good-title');
+    const badCode = document.querySelector('#compare-bad-code');
+    const goodCode = document.querySelector('#compare-good-code');
+    const badOut = document.querySelector('#compare-bad-outcome');
+    const goodOut = document.querySelector('#compare-good-outcome');
+
+    document.querySelectorAll('[data-compare-tab]').forEach((btn) => {
+      const selected = btn.dataset.compareTab === activeCompareKey;
+      btn.setAttribute('aria-selected', String(selected));
+    });
+
+    if (badTitle) badTitle.textContent = sc.badTitle[getLanguage()];
+    if (goodTitle) goodTitle.textContent = sc.goodTitle[getLanguage()];
+    if (badCode && window.afsmHighlight) {
+      badCode.innerHTML = window.afsmHighlight.renderCodeLines(sc.badCode, 'kotlin', sc.badLines, 'danger');
+    }
+    if (goodCode && window.afsmHighlight) {
+      goodCode.innerHTML = window.afsmHighlight.renderCodeLines(sc.goodCode, 'kotlin', sc.goodLines, 'active');
+    }
+    if (badOut) {
+      badOut.innerHTML = `<strong>${tr('Failure Mode', '발생하는 버그')}</strong>${sc.badOutcome[getLanguage()]}`;
+    }
+    if (goodOut) {
+      goodOut.innerHTML = `<strong>${tr('Afsm Guarantee', 'Afsm 보장 동작')}</strong>${sc.goodOutcome[getLanguage()]}`;
+    }
+  }
+
+  /* ========================================================================
+     3. 4-Machine Interactive Playground (Preserves window.afsmTraceLab API)
+     ======================================================================== */
   const exampleButtons = document.querySelectorAll('[data-open-example]');
   const exampleLab = document.querySelector('#example-lab');
   const traceTitle = document.querySelector('#trace-title');
@@ -13,854 +493,576 @@
   const traceList = document.querySelector('#trace-list');
   const traceProgress = document.querySelector('#trace-progress');
   const traceResetButton = document.querySelector('#trace-reset');
+  const labSvgStage = document.querySelector('#lab-svg-stage');
+  const labMmdCode = document.querySelector('#lab-mmd-code');
 
   let activeExampleKey = 'draft';
   let activeTraceState = null;
   let traceSequence = 0;
+  let lastLabEdgeId = null;
+  let lastLabDecision = null;
+  let visitedLabPhases = new Set();
 
-  const getLanguage = () => root.dataset.language || 'en';
-
-  const traceExamples = {
-        draft: {
-          title: 'Draft',
-          summary: {
-            en: 'Type a title, save it, and return the repository result as an Event.',
-            ko: '제목을 입력하고 저장한 뒤 repository 결과를 Event로 다시 전달합니다.',
-          },
-          guide: 'https://github.com/kez-lab/afsm/blob/main/docs/getting-started.md',
-          initial: {
-            phase: 'Editing',
-            data: { title: '', errorMessage: null },
-          },
+  const TRACE_EXAMPLES = {
+    draft: {
+      title: 'Draft',
+      guideKey: 'getting-started',
+      summary: {
+        en: 'Edit a title, save it, and return the repository outcome as an Event.',
+        ko: '제목을 입력하고 저장한 뒤 repository 결과를 Event로 다시 전달합니다.',
+      },
+      mmd: `stateDiagram-v2
+  [*] --> Editing
+  Editing --> Saving: SaveClicked [valid title]
+  Editing --> Editing: SaveClicked [missing title]
+  Saving --> Saved: DraftSaveCompleted
+  Saving --> Editing: DraftSaveFailed`,
+      initial: { phase: 'Editing', data: { title: '', errorMessage: null } },
+    },
+    auth: {
+      title: 'Auth',
+      guideKey: 'auth-walkthrough',
+      summary: {
+        en: 'Switch Login/Register mode, edit credentials, submit, and resolve auth.',
+        ko: 'Login/Register 모드를 전환하고 폼을 제출한 뒤 인증 결과를 선택합니다.',
+      },
+      mmd: `stateDiagram-v2
+  [*] --> Editing
+  Editing --> Submitting: SubmitClicked [login form] / Login
+  Editing --> Submitting: SubmitClicked [register form] / Register
+  Editing --> Editing: SubmitClicked [invalid form]
+  Submitting --> Authenticated: AuthSucceeded
+  Submitting --> Editing: AuthFailed`,
+      initial: {
+        phase: 'Editing',
+        data: { mode: 'Login', form: { name: '', email: '', password: '' }, errorMessage: null },
+      },
+    },
+    checkout: {
+      title: 'Checkout',
+      guideKey: 'checkout-walkthrough',
+      summary: {
+        en: 'Enter screen, load product, pay, retry, and test matching vs stale results.',
+        ko: '화면 진입, 상품 로딩, 결제, 재시도, 일치하거나 오래된 응답을 직접 시뮬레이션합니다.',
+      },
+      mmd: `stateDiagram-v2
+  [*] --> Idle
+  Idle --> ProductLoading: ScreenEntered
+  ProductLoading --> ProductReady: ProductLoaded
+  ProductLoading --> ProductUnavailable: ProductUnavailable
+  ProductReady --> PaymentInProgress: PayClicked [product loaded]
+  PaymentInProgress --> Completed: PaymentSucceeded [matching request]
+  PaymentInProgress --> PaymentFailed: PaymentFailed [matching request]
+  PaymentFailed --> PaymentInProgress: RetryClicked [product loaded]`,
+      initial: {
+        phase: 'Idle',
+        data: { productId: 42, product: null, nextPaymentRequestId: 0, errorMessage: null },
+      },
+    },
+    'product-editor': {
+      title: 'ProductEditor',
+      guideKey: 'product-editor-walkthrough',
+      summary: {
+        en: 'Edit nested draft fields and test save, cancellable upload, review, and publish.',
+        ko: '중첩 draft 필드를 편집하고 저장, 취소 가능한 업로드, 심사, 게시 흐름을 진행합니다.',
+      },
+      mmd: `stateDiagram-v2
+  [*] --> EditingDraft
+  EditingDraft --> SavingDraft: SaveDraftClicked
+  EditingDraft --> ImageUploadInProgress: SubmitClicked [valid draft]
+  SavingDraft --> DraftSaved: DraftSaveCompleted
+  ImageUploadInProgress --> EditingDraft: CancelUploadClicked (cancels upload)
+  ImageUploadInProgress --> ReviewSubmissionInProgress: ImageUploadSucceeded
+  ReviewSubmissionInProgress --> Approved: ReviewApproved
+  ReviewSubmissionInProgress --> Rejected: ReviewRejected
+  Approved --> PublishInProgress: PublishClicked
+  PublishInProgress --> Published: PublishSucceeded`,
+      initial: {
+        phase: 'EditingDraft',
+        data: {
+          draft: { form: { title: '', description: '', priceText: '' }, reviewAttempt: 0 },
+          errorMessage: null,
         },
-        auth: {
-          title: 'Auth',
-          summary: {
-            en: 'Edit the form, submit credentials, and choose the external authentication result.',
-            ko: '폼을 직접 편집하고 인증 정보를 제출한 뒤 외부 인증 결과를 선택합니다.',
-          },
-          guide: 'https://github.com/kez-lab/afsm/blob/main/docs/auth-walkthrough.md',
-          initial: {
-            phase: 'Editing',
-            data: {
-              mode: 'Login',
-              form: { name: '', email: '', password: '' },
-              errorMessage: null,
-            },
-          },
-        },
-        checkout: {
-          title: 'Checkout',
-          summary: {
-            en: 'Enter the screen, load a product, pay, and return matching or stale results.',
-            ko: '화면 진입, 상품 로딩, 결제, 일치하거나 오래된 결과를 직접 발생시킵니다.',
-          },
-          guide: 'https://github.com/kez-lab/afsm/blob/main/docs/checkout-walkthrough.md',
-          initial: {
-            phase: 'Idle',
-            data: {
-              productId: 42,
-              product: null,
-              nextPaymentRequestId: 0,
-              errorMessage: null,
-            },
-          },
-        },
-        'product-editor': {
-          title: 'ProductEditor',
-          summary: {
-            en: 'Edit nested draft Data and drive save, upload, review, and publish results.',
-            ko: '중첩된 draft Data를 편집하고 저장, 업로드, 심사, 게시 결과를 직접 진행합니다.',
-          },
-          guide: 'https://github.com/kez-lab/afsm/blob/main/docs/product-editor-walkthrough.md',
-          initial: {
-            phase: 'EditingDraft',
-            data: {
-              draft: {
-                form: { title: '', description: '', priceText: '' },
-                reviewAttempt: 0,
-              },
-              errorMessage: null,
-            },
-          },
-        },
-      };
+      },
+    },
+  };
 
-      const tr = (en, ko) => getLanguage() === 'ko' ? ko : en;
-      const localizedTraceText = value => value[getLanguage()];
-      const cloneValue = value => JSON.parse(JSON.stringify(value));
-      const valuesEqual = (left, right) => JSON.stringify(left) === JSON.stringify(right);
-      const quoted = (value, masked = false) => {
-        if (masked && value) return '"' + '•'.repeat(Math.min(value.length, 12)) + '"';
-        return JSON.stringify(value);
-      };
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
 
-      const emitTrace = (kind, message) => {
-        traceSequence += 1;
-        const item = document.createElement('li');
-        const index = document.createElement('span');
-        const kindLabel = document.createElement('span');
-        const detail = document.createElement('span');
-        item.className = 'trace-item';
-        item.dataset.kind = kind.toLowerCase();
-        index.className = 'trace-index';
-        kindLabel.className = 'trace-kind';
-        detail.className = 'trace-message';
-        index.textContent = String(traceSequence).padStart(2, '0');
-        kindLabel.textContent = kind;
-        detail.textContent = message;
-        item.append(index, kindLabel, detail);
-        traceList.append(item);
-        traceList.scrollTop = traceList.scrollHeight;
-      };
+  function recordTrace(entry) {
+    traceSequence += 1;
+    lastLabDecision = entry.decision;
+    if (entry.fromPhase !== entry.toPhase) {
+      lastLabEdgeId = `${entry.fromPhase}->${entry.toPhase}`;
+      visitedLabPhases.add(entry.toPhase);
+    } else {
+      lastLabEdgeId = null;
+    }
 
-      const logData = (path, before, after, masked = false) => {
-        if (valuesEqual(before, after)) return;
-        emitTrace('Data', path + ': ' + quoted(before, masked) + ' → ' + quoted(after, masked));
-      };
+    if (traceProgress) {
+      traceProgress.textContent = tr(`${traceSequence} events`, `${traceSequence}건 기록`);
+    }
 
-      const logPhase = (before, after) => {
-        if (before === after) return;
-        emitTrace('Phase', before + ' → ' + after);
-      };
-
-      const dataForDisplay = () => {
-        const data = cloneValue(activeTraceState.data);
-        if (activeExampleKey === 'auth' && data.form.password) {
-          data.form.password = '•'.repeat(Math.min(data.form.password.length, 12));
-        }
-        return data;
-      };
-
-      const renderLiveState = () => {
-        const example = traceExamples[activeExampleKey];
-        traceTitle.textContent = example.title;
-        traceSummary.textContent = localizedTraceText(example.summary);
-        traceGuideLink.href = example.guide;
-        tracePhase.textContent = activeTraceState.phase;
-        traceData.textContent = JSON.stringify(dataForDisplay(), null, 2);
-        traceProgress.textContent = traceSequence + (traceSequence === 1 ? ' record' : ' records');
-      };
-
-      const publishTrace = (result, outputs = [], refreshControls = true) => {
-        emitTrace('Result', result);
-        renderLiveState();
-        emitTrace(
-          'State',
-          tr(
-            'State published · phase = ' + activeTraceState.phase,
-            'State 게시 · phase = ' + activeTraceState.phase,
-          ),
-        );
-        outputs.forEach(output => emitTrace(output.kind, output.message));
-        renderLiveState();
-        if (refreshControls) renderInteractionPanel();
-      };
-
-      const addField = ({
-        field,
-        label,
-        value = '',
-        type = 'text',
-        disabled = false,
-        options = null,
-      }) => {
-        const wrapper = document.createElement('div');
-        const labelElement = document.createElement('label');
-        let control;
-        wrapper.className = 'trace-field';
-        labelElement.htmlFor = 'trace-field-' + field;
-        labelElement.textContent = label;
-
-        if (options) {
-          control = document.createElement('select');
-          control.className = 'trace-select';
-          options.forEach(option => {
-            const optionElement = document.createElement('option');
-            optionElement.value = option.value;
-            optionElement.textContent = option.label;
-            control.append(optionElement);
-          });
-        } else if (type === 'textarea') {
-          control = document.createElement('textarea');
-          control.className = 'trace-textarea';
-        } else {
-          control = document.createElement('input');
-          control.className = 'trace-input';
-          control.type = type;
-          if (type === 'password') control.autocomplete = 'current-password';
-        }
-
-        control.id = 'trace-field-' + field;
-        control.dataset.field = field;
-        control.value = value;
-        control.disabled = disabled;
-        wrapper.append(labelElement, control);
-        traceForm.append(wrapper);
-        return control;
-      };
-
-      const addActions = actions => {
-        const wrapper = document.createElement('div');
-        wrapper.className = 'trace-form-actions';
-        actions.forEach(action => {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'trace-action' + (action.secondary ? ' trace-action-secondary' : '');
-          button.dataset.action = action.id;
-          button.textContent = tr(action.en, action.ko);
-          wrapper.append(button);
-        });
-        traceForm.append(wrapper);
-      };
-
-      const addFormNote = (en, ko) => {
-        const note = document.createElement('p');
-        note.className = 'trace-form-note';
-        note.textContent = tr(en, ko);
-        traceForm.append(note);
-      };
-
-      const renderDraftControls = () => {
-        const editable = activeTraceState.phase === 'Editing';
-        addField({
-          field: 'draft-title',
-          label: tr('Draft title', 'Draft 제목'),
-          value: activeTraceState.data.title,
-          disabled: !editable,
-        });
-        if (editable) {
-          addActions([{ id: 'draft-save', en: 'Save draft', ko: 'Draft 저장' }]);
-        } else if (activeTraceState.phase === 'Saving') {
-          addFormNote(
-            'SaveDraft is running. Return the repository result.',
-            'SaveDraft가 실행 중입니다. repository 결과를 전달하세요.',
-          );
-          addActions([
-            { id: 'draft-success', en: 'Save succeeded', ko: '저장 성공' },
-            { id: 'draft-failure', en: 'Save failed', ko: '저장 실패', secondary: true },
-          ]);
-        } else {
-          addFormNote('The durable Saved State is complete.', '지속되는 Saved State로 완료됐습니다.');
-        }
-      };
-
-      const renderAuthControls = () => {
-        const editing = activeTraceState.phase === 'Editing';
-        addField({
-          field: 'auth-mode',
-          label: tr('Mode', '모드'),
-          value: activeTraceState.data.mode,
-          disabled: !editing,
-          options: [
-            { value: 'Login', label: 'Login' },
-            { value: 'Register', label: 'Register' },
-          ],
-        });
-        if (activeTraceState.data.mode === 'Register') {
-          addField({
-            field: 'auth-name',
-            label: tr('Name', '이름'),
-            value: activeTraceState.data.form.name,
-            disabled: !editing,
-          });
-        }
-        addField({
-          field: 'auth-email',
-          label: tr('Email', '이메일'),
-          value: activeTraceState.data.form.email,
-          type: 'email',
-          disabled: !editing,
-        });
-        addField({
-          field: 'auth-password',
-          label: tr('Password', '비밀번호'),
-          value: activeTraceState.data.form.password,
-          type: 'password',
-          disabled: !editing,
-        });
-
-        if (editing) {
-          addActions([{ id: 'auth-submit', en: 'Submit', ko: '제출' }]);
-        } else if (activeTraceState.phase === 'Submitting') {
-          addFormNote(
-            'The host is executing the authentication Command.',
-            'host가 인증 Command를 실행 중입니다.',
-          );
-          addActions([
-            { id: 'auth-success', en: 'Authentication succeeded', ko: '인증 성공' },
-            { id: 'auth-failure', en: 'Authentication failed', ko: '인증 실패', secondary: true },
-          ]);
-        } else {
-          addFormNote('Authentication is durable State.', '인증 완료가 지속되는 State입니다.');
-        }
-      };
-
-      const renderCheckoutControls = () => {
-        addFormNote(
-          'productId = ' + activeTraceState.data.productId + ' · phase-valid actions only',
-          'productId = ' + activeTraceState.data.productId + ' · 현재 phase에서 가능한 동작',
-        );
-        const phase = activeTraceState.phase;
-        if (phase === 'Idle') {
-          addActions([{ id: 'checkout-enter', en: 'Enter screen', ko: '화면 진입' }]);
-        } else if (phase === 'ProductLoading') {
-          addActions([
-            { id: 'checkout-loaded', en: 'Product loaded', ko: '상품 로딩 성공' },
-            { id: 'checkout-unavailable', en: 'Product unavailable', ko: '상품 없음', secondary: true },
-            { id: 'checkout-enter-again', en: 'Enter again', ko: '다시 화면 진입', secondary: true },
-          ]);
-        } else if (phase === 'ProductReady') {
-          addActions([{ id: 'checkout-pay', en: 'Pay', ko: '결제' }]);
-        } else if (phase.startsWith('PaymentInProgress')) {
-          addActions([
-            { id: 'checkout-payment-success', en: 'Payment succeeded', ko: '결제 성공' },
-            { id: 'checkout-payment-failure', en: 'Payment failed', ko: '결제 실패', secondary: true },
-            { id: 'checkout-stale-result', en: 'Send stale result', ko: '오래된 결과 전송', secondary: true },
-          ]);
-        } else if (phase === 'PaymentFailed') {
-          addActions([{ id: 'checkout-retry', en: 'Retry payment', ko: '결제 재시도' }]);
-        } else if (phase.startsWith('Completed')) {
-          addActions([{ id: 'checkout-pay-again', en: 'Pay again', ko: '다시 결제', secondary: true }]);
-        } else {
-          addFormNote('No further action is available.', '더 진행할 수 있는 동작이 없습니다.');
-        }
-      };
-
-      const renderProductEditorControls = () => {
-        const phase = activeTraceState.phase;
-        const editable = phase === 'EditingDraft' || phase.startsWith('Rejected');
-        addField({
-          field: 'editor-title',
-          label: tr('Title', '제목'),
-          value: activeTraceState.data.draft.form.title,
-          disabled: !editable,
-        });
-        addField({
-          field: 'editor-description',
-          label: tr('Description', '설명'),
-          value: activeTraceState.data.draft.form.description,
-          type: 'textarea',
-          disabled: !editable,
-        });
-        addField({
-          field: 'editor-price',
-          label: tr('Price', '가격'),
-          value: activeTraceState.data.draft.form.priceText,
-          disabled: !editable,
-        });
-
-        if (phase === 'EditingDraft') {
-          addActions([
-            { id: 'editor-save', en: 'Save draft', ko: 'Draft 저장', secondary: true },
-            { id: 'editor-submit', en: 'Submit for review', ko: '심사 제출' },
-          ]);
-        } else if (phase === 'SavingDraft') {
-          addActions([{ id: 'editor-draft-saved', en: 'Draft save completed', ko: 'Draft 저장 완료' }]);
-        } else if (phase === 'DraftSaved') {
-          addActions([
-            { id: 'editor-continue', en: 'Continue editing', ko: '계속 편집', secondary: true },
-            { id: 'editor-submit', en: 'Submit for review', ko: '심사 제출' },
-          ]);
-        } else if (phase === 'ImageUploadInProgress') {
-          addActions([
-            { id: 'editor-upload-success', en: 'Upload succeeded', ko: '업로드 성공' },
-            { id: 'editor-upload-failure', en: 'Upload failed', ko: '업로드 실패', secondary: true },
-            { id: 'editor-cancel-upload', en: 'Cancel upload', ko: '업로드 취소', secondary: true },
-          ]);
-        } else if (phase.startsWith('ReviewSubmissionInProgress')) {
-          addActions([
-            { id: 'editor-review-approved', en: 'Review approved', ko: '심사 승인' },
-            { id: 'editor-review-rejected', en: 'Review rejected', ko: '심사 거절', secondary: true },
-          ]);
-        } else if (phase.startsWith('Rejected')) {
-          addActions([
-            { id: 'editor-continue', en: 'Continue editing', ko: '계속 편집', secondary: true },
-            { id: 'editor-resubmit', en: 'Resubmit for review', ko: '심사 재제출' },
-          ]);
-        } else if (phase === 'Approved') {
-          addActions([
-            { id: 'editor-continue', en: 'Continue editing', ko: '계속 편집', secondary: true },
-            { id: 'editor-publish', en: 'Publish', ko: '게시' },
-          ]);
-        } else if (phase === 'PublishInProgress') {
-          addActions([
-            { id: 'editor-publish-success', en: 'Publish succeeded', ko: '게시 성공' },
-            { id: 'editor-publish-failure', en: 'Publish failed', ko: '게시 실패', secondary: true },
-          ]);
-        } else {
-          addFormNote('The product is published.', '상품 게시가 완료됐습니다.');
-        }
-      };
-
-      function renderInteractionPanel() {
-        traceForm.replaceChildren();
-        if (activeExampleKey === 'draft') renderDraftControls();
-        if (activeExampleKey === 'auth') renderAuthControls();
-        if (activeExampleKey === 'checkout') renderCheckoutControls();
-        if (activeExampleKey === 'product-editor') renderProductEditorControls();
+    if (traceList && typeof document.createElement === 'function') {
+      const li = document.createElement('li');
+      li.className = 'trace-entry';
+      const cmdHtml = entry.command ? `<div class="trace-entry-cmd">command: ${entry.command}</div>` : '';
+      const noteHtml = entry.note ? `<div class="trace-entry-note">${entry.note}</div>` : '';
+      li.innerHTML = `
+        <span class="trace-seq">#${String(traceSequence).padStart(2, '0')}</span>
+        <div class="trace-entry-main">
+          <div class="trace-entry-flow">${entry.event}  (${entry.fromPhase} → ${entry.toPhase})</div>
+          ${cmdHtml}
+          ${noteHtml}
+        </div>
+        <span class="trace-badge" data-decision="${entry.decision}">${entry.decision}</span>
+      `;
+      if (typeof traceList.prepend === 'function') {
+        traceList.prepend(li);
+      } else if (typeof traceList.append === 'function') {
+        traceList.append(li);
       }
+    }
+  }
 
-      const resetExampleLab = () => {
-        const example = traceExamples[activeExampleKey];
-        activeTraceState = cloneValue(example.initial);
-        traceSequence = 0;
-        traceList.replaceChildren();
-        renderLiveState();
-        renderInteractionPanel();
-        emitTrace(
-          'State',
-          tr(
-            'Initial State · phase = ' + activeTraceState.phase,
-            '초기 State · phase = ' + activeTraceState.phase,
-          ),
-        );
-        renderLiveState();
-      };
+  function dispatchLabEvent(eventType, payload = {}) {
+    const s = activeTraceState;
+    const fromPhase = s.phase;
+    let toPhase = fromPhase;
+    let decision = 'Handled';
+    let command = null;
+    let note = '';
 
-      const selectExample = (key, shouldScroll = true) => {
-        activeExampleKey = key;
-        exampleLab.hidden = false;
-        exampleButtons.forEach(button => {
-          const selected = button.dataset.openExample === key;
-          button.classList.toggle('is-selected', selected);
-          button.setAttribute('aria-pressed', String(selected));
-        });
-        resetExampleLab();
-        if (shouldScroll) {
-          const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          exampleLab.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    if (activeExampleKey === 'draft') {
+      if (eventType === 'TitleChanged') {
+        if (fromPhase === 'Editing') {
+          s.data.title = payload.value ?? '';
+          s.data.errorMessage = null;
+          note = tr('Updated title in Data.', 'Data의 title을 갱신했습니다.');
+        } else {
+          decision = 'Invalid';
+          note = tr('Cannot edit title outside Editing.', 'Editing 단계에서만 제목을 수정할 수 있습니다.');
         }
-      };
-
-      const updateField = (path, eventName, value, masked = false) => {
-        let target = activeTraceState.data;
-        for (let index = 0; index < path.length - 1; index += 1) {
-          target = target[path[index]];
-        }
-        const key = path[path.length - 1];
-        const before = target[key];
-        if (before === value) return;
-        emitTrace('Event', eventName + '(' + quoted(value, masked) + ')');
-        target[key] = value;
-        logData(path.join('.'), before, value, masked);
-        if (activeTraceState.data.errorMessage !== null) {
-          const previousError = activeTraceState.data.errorMessage;
-          activeTraceState.data.errorMessage = null;
-          logData('errorMessage', previousError, null);
-        }
-        publishTrace(tr('Handled · phase unchanged', 'Handled · phase 유지'), [], false);
-      };
-
-      const handleTraceInput = target => {
-        const field = target.dataset.field;
-        const value = target.value;
-        if (field === 'draft-title' && activeTraceState.phase === 'Editing') {
-          updateField(['title'], 'TitleChanged', value);
-        }
-        if (field === 'auth-name' && activeTraceState.phase === 'Editing') {
-          updateField(['form', 'name'], 'NameChanged', value);
-        }
-        if (field === 'auth-email' && activeTraceState.phase === 'Editing') {
-          updateField(['form', 'email'], 'EmailChanged', value);
-        }
-        if (field === 'auth-password' && activeTraceState.phase === 'Editing') {
-          updateField(['form', 'password'], 'PasswordChanged', value, true);
-        }
-        if (field === 'editor-title' && (activeTraceState.phase === 'EditingDraft' || activeTraceState.phase.startsWith('Rejected'))) {
-          updateField(['draft', 'form', 'title'], 'TitleChanged', value);
-        }
-        if (field === 'editor-description' && (activeTraceState.phase === 'EditingDraft' || activeTraceState.phase.startsWith('Rejected'))) {
-          updateField(['draft', 'form', 'description'], 'DescriptionChanged', value);
-        }
-        if (field === 'editor-price' && (activeTraceState.phase === 'EditingDraft' || activeTraceState.phase.startsWith('Rejected'))) {
-          updateField(['draft', 'form', 'priceText'], 'PriceChanged', value);
-        }
-      };
-
-      const handleAuthModeChange = value => {
-        if (activeTraceState.phase !== 'Editing' || activeTraceState.data.mode === value) return;
-        const before = activeTraceState.data.mode;
-        emitTrace('Event', 'ModeChanged(' + value + ')');
-        activeTraceState.data.mode = value;
-        logData('mode', before, value);
-        publishTrace(tr('Handled · form mode changed', 'Handled · form mode 변경'));
-      };
-
-      const handleDraftAction = action => {
-        if (action === 'draft-save' && activeTraceState.phase === 'Editing') {
-          emitTrace('Event', 'SaveClicked');
-          if (!activeTraceState.data.title.trim()) {
-            emitTrace('Guard', 'case "missing title" → true');
-            const before = activeTraceState.data.errorMessage;
-            activeTraceState.data.errorMessage = 'Title is required.';
-            logData('errorMessage', before, activeTraceState.data.errorMessage);
-            publishTrace(tr('Handled · phase remains Editing', 'Handled · Editing phase 유지'));
-            return;
+      } else if (eventType === 'SaveClicked') {
+        if (fromPhase === 'Editing') {
+          if (s.data.title.trim()) {
+            toPhase = 'Saving';
+            decision = 'Transitioned';
+            command = `SaveDraft(title="${s.data.title.trim()}")`;
+            note = tr('Title valid. onEnter emitted SaveDraft.', '제목이 유효해 Saving으로 전이하고 SaveDraft를 발행했습니다.');
+          } else {
+            s.data.errorMessage = tr('Title is required.', '제목을 입력하세요.');
+            note = tr('Guard [missing title] matched. Stayed in Editing.', '[missing title] 분기 매칭: Editing을 유지합니다.');
           }
-          emitTrace('Guard', 'case "valid title" → true');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'Saving';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(
-            tr('Transitioned · save work requested', 'Transitioned · 저장 작업 요청'),
-            [{ kind: 'Command', message: 'SaveDraft(title = ' + quoted(activeTraceState.data.title) + ')' }],
-          );
+        } else {
+          decision = 'Invalid';
+          note = tr('SaveClicked is only accepted in Editing.', 'SaveClicked는 Editing 단계에서만 허용됩니다.');
         }
-        if (action === 'draft-success' && activeTraceState.phase === 'Saving') {
-          emitTrace('Event', 'DraftSaveCompleted');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'Saved';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · durable completion', 'Transitioned · 지속되는 완료'));
+      } else if (eventType === 'DraftSaveCompleted' && fromPhase === 'Saving') {
+        toPhase = 'Saved';
+        decision = 'Transitioned';
+        note = tr('Saved cleanly.', '저장이 완료되었습니다.');
+      } else if (eventType === 'DraftSaveFailed' && fromPhase === 'Saving') {
+        toPhase = 'Editing';
+        decision = 'Transitioned';
+        s.data.errorMessage = tr('Network timeout', '네트워크 시간 초과');
+        note = tr('Returned to Editing with errorMessage.', '오류 메시지와 함께 Editing으로 복귀했습니다.');
+      } else {
+        decision = 'Invalid';
+        note = tr(`Event ${eventType} rejected in ${fromPhase}.`, `${fromPhase} 단계에서 ${eventType}가 거부되었습니다.`);
+      }
+    } else if (activeExampleKey === 'auth') {
+      if (eventType === 'ModeChanged' && fromPhase === 'Editing') {
+        s.data.mode = payload.mode;
+        s.data.errorMessage = null;
+        note = tr(`Switched mode to ${payload.mode}.`, `모드를 ${payload.mode}로 전환했습니다.`);
+      } else if (eventType === 'FieldChanged' && fromPhase === 'Editing') {
+        s.data.form[payload.field] = payload.value;
+        s.data.errorMessage = null;
+        note = tr(`Updated ${payload.field}.`, `${payload.field} 입력값을 갱신했습니다.`);
+      } else if (eventType === 'SubmitClicked' && fromPhase === 'Editing') {
+        const f = s.data.form;
+        const okEmail = f.email.includes('@');
+        const okPass = f.password.length >= 4;
+        const okName = s.data.mode === 'Login' || f.name.trim().length > 0;
+        if (okEmail && okPass && okName) {
+          toPhase = 'Submitting';
+          decision = 'Transitioned';
+          command = s.data.mode === 'Login' ? `Login(email="${f.email}")` : `Register(name="${f.name}")`;
+          note = tr('Form valid. Submitting credentials.', '폼 검증 통과. 인증 커맨드를 기록했습니다.');
+        } else {
+          s.data.errorMessage = tr('Enter valid email and 4+ char password.', '유효한 이메일과 4자 이상 비밀번호를 입력하세요.');
+          note = tr('Guard [invalid form] kept Editing.', '[invalid form] 가드에 걸려 Editing을 유지합니다.');
         }
-        if (action === 'draft-failure' && activeTraceState.phase === 'Saving') {
-          emitTrace('Event', 'DraftSaveFailed("Draft save failed.")');
-          const beforeError = activeTraceState.data.errorMessage;
-          activeTraceState.data.errorMessage = 'Draft save failed.';
-          logData('errorMessage', beforeError, activeTraceState.data.errorMessage);
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'Editing';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · return to editing', 'Transitioned · 편집으로 복귀'));
+      } else if (eventType === 'AuthSucceeded' && fromPhase === 'Submitting') {
+        toPhase = 'Authenticated';
+        decision = 'Transitioned';
+        note = tr('Durable Authenticated state reached.', '지속되는 Authenticated 상태에 도달했습니다.');
+      } else if (eventType === 'AuthFailed' && fromPhase === 'Submitting') {
+        toPhase = 'Editing';
+        decision = 'Transitioned';
+        s.data.errorMessage = tr('Invalid credentials', '인증 정보가 올바르지 않습니다.');
+        note = tr('Returned to Editing so user can correct input.', '입력을 수정할 수 있도록 Editing으로 돌아왔습니다.');
+      } else {
+        decision = 'Invalid';
+        note = tr(`${eventType} is not valid in ${fromPhase}.`, `${fromPhase} 단계에서는 ${eventType}가 유효하지 않습니다.`);
+      }
+    } else if (activeExampleKey === 'checkout') {
+      if (eventType === 'ScreenEntered' && fromPhase === 'Idle') {
+        toPhase = 'ProductLoading';
+        decision = 'Transitioned';
+        command = `LoadProduct(id=${s.data.productId})`;
+        note = tr('Started loading product.', '상품 로딩 커맨드를 발행했습니다.');
+      } else if (eventType === 'ProductLoaded' && fromPhase === 'ProductLoading') {
+        toPhase = 'ProductReady';
+        decision = 'Transitioned';
+        s.data.product = { id: 42, title: 'Afsm Mug', price: '$24' };
+        note = tr('Product ready for payment.', '상품이 준비되어 결제 가능합니다.');
+      } else if (eventType === 'ProductUnavailable' && fromPhase === 'ProductLoading') {
+        toPhase = 'ProductUnavailable';
+        decision = 'Transitioned';
+        s.data.errorMessage = tr('Out of stock', '품절된 상품입니다.');
+      } else if (eventType === 'PayClicked' && fromPhase === 'ProductReady') {
+        toPhase = 'PaymentInProgress';
+        decision = 'Transitioned';
+        s.data.nextPaymentRequestId += 1;
+        s.data.errorMessage = null;
+        command = `SubmitPayment(requestId=${s.data.nextPaymentRequestId})`;
+      } else if (eventType === 'PayClicked' && fromPhase === 'PaymentInProgress') {
+        decision = 'Invalid';
+        note = tr('Duplicate tap rejected while PaymentInProgress.', '결제 진행 중 중복 클릭을 차단했습니다.');
+      } else if (eventType === 'PaymentSucceeded' && fromPhase === 'PaymentInProgress') {
+        if (payload.stale) {
+          decision = 'Ignored';
+          note = tr('Stale requestId ignored safely.', '일치하지 않는 오래된 requestId 응답을 무시했습니다.');
+        } else {
+          toPhase = 'Completed';
+          decision = 'Transitioned';
+          note = tr('Matching payment succeeded.', '일치하는 요청이 결제 완료되었습니다.');
         }
+      } else if (eventType === 'PaymentFailed' && fromPhase === 'PaymentInProgress') {
+        if (payload.stale) {
+          decision = 'Ignored';
+          note = tr('Stale failure ignored; active attempt unaffected.', '오래된 실패 응답을 무시해 현재 결제를 보호했습니다.');
+        } else {
+          toPhase = 'PaymentFailed';
+          decision = 'Transitioned';
+          s.data.errorMessage = tr('Payment declined', '결제가 거절되었습니다.');
+        }
+      } else if (eventType === 'RetryClicked' && fromPhase === 'PaymentFailed') {
+        toPhase = 'PaymentInProgress';
+        decision = 'Transitioned';
+        s.data.nextPaymentRequestId += 1;
+        s.data.errorMessage = null;
+        command = `SubmitPayment(requestId=${s.data.nextPaymentRequestId})`;
+      } else {
+        decision = 'Invalid';
+        note = tr(`${eventType} rejected in ${fromPhase}.`, `${fromPhase} 단계에서 ${eventType}가 거부되었습니다.`);
+      }
+    } else if (activeExampleKey === 'product-editor') {
+      const form = s.data.draft.form;
+      if (eventType === 'FieldChanged' && (fromPhase === 'EditingDraft' || fromPhase === 'DraftSaved')) {
+        form[payload.field] = payload.value;
+        s.data.errorMessage = null;
+        if (fromPhase === 'DraftSaved') {
+          toPhase = 'EditingDraft';
+          decision = 'Transitioned';
+        }
+      } else if (eventType === 'SaveDraftClicked' && fromPhase === 'EditingDraft') {
+        toPhase = 'SavingDraft';
+        decision = 'Transitioned';
+        command = 'SaveDraft';
+      } else if (eventType === 'DraftSaveCompleted' && fromPhase === 'SavingDraft') {
+        toPhase = 'DraftSaved';
+        decision = 'Transitioned';
+      } else if ((eventType === 'SubmitClicked' || eventType === 'ResubmitClicked') &&
+        (fromPhase === 'EditingDraft' || fromPhase === 'DraftSaved' || fromPhase === 'Rejected')) {
+        if (form.title.trim() && form.priceText.trim()) {
+          toPhase = 'ImageUploadInProgress';
+          decision = 'Transitioned';
+          command = 'invoke(key="image-upload") StartImageUpload';
+        } else {
+          s.data.errorMessage = tr('Title and price are required.', '상품명과 가격을 입력하세요.');
+        }
+      } else if (eventType === 'CancelUploadClicked' && fromPhase === 'ImageUploadInProgress') {
+        toPhase = 'EditingDraft';
+        decision = 'Transitioned';
+        command = 'cancel(key="image-upload")';
+        note = tr('Phase exit automatically cancelled in-flight upload.', 'Phase 이탈로 진행 중이던 업로드가 자동 취소되었습니다.');
+      } else if (eventType === 'ImageUploadSucceeded' && fromPhase === 'ImageUploadInProgress') {
+        toPhase = 'ReviewSubmissionInProgress';
+        decision = 'Transitioned';
+        s.data.draft.reviewAttempt += 1;
+        command = `StartReviewSubmission(attempt=${s.data.draft.reviewAttempt})`;
+      } else if (eventType === 'ReviewApproved' && fromPhase === 'ReviewSubmissionInProgress') {
+        toPhase = 'Approved';
+        decision = 'Transitioned';
+      } else if (eventType === 'ReviewRejected' && fromPhase === 'ReviewSubmissionInProgress') {
+        toPhase = 'Rejected';
+        decision = 'Transitioned';
+        s.data.errorMessage = tr('Needs clearer description', '설명을 보완해 다시 제출하세요.');
+      } else if (eventType === 'PublishClicked' && fromPhase === 'Approved') {
+        toPhase = 'PublishInProgress';
+        decision = 'Transitioned';
+        command = 'StartProductPublish';
+      } else if (eventType === 'PublishSucceeded' && fromPhase === 'PublishInProgress') {
+        toPhase = 'Published';
+        decision = 'Transitioned';
+      } else if (eventType === 'ContinueEditingClicked' &&
+        (fromPhase === 'DraftSaved' || fromPhase === 'Rejected' || fromPhase === 'Approved')) {
+        toPhase = 'EditingDraft';
+        decision = 'Transitioned';
+      } else {
+        decision = 'Invalid';
+        note = tr(`${eventType} rejected in ${fromPhase}.`, `${fromPhase} 단계에서 ${eventType}가 거부되었습니다.`);
+      }
+    }
+
+    s.phase = toPhase;
+    recordTrace({ event: eventType, fromPhase, toPhase, decision, command, note });
+    renderInteractionPanel();
+  }
+
+  function createActionButton(label, onClick, variant = '') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `chip-btn${variant === 'is-stress' ? ' is-warn' : ''}`;
+    btn.textContent = label;
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+
+  function renderInteractionPanel() {
+    const example = TRACE_EXAMPLES[activeExampleKey];
+    if (!example || !activeTraceState) return;
+
+    if (tracePhase) tracePhase.textContent = activeTraceState.phase;
+    if (traceData) traceData.textContent = JSON.stringify(activeTraceState.data, null, 2);
+
+    if (labSvgStage && window.afsmSvg) {
+      const labActionMap = {
+        'screen-entered': ['ScreenEntered'],
+        'product-loaded': ['ProductLoaded'],
+        'product-unavailable': ['ProductUnavailable'],
+        'pay-clicked': ['PayClicked'],
+        'pay-succeeded': ['PaymentSucceeded'],
+        'pay-failed': ['PaymentFailed'],
+        'retry-clicked': ['RetryClicked'],
+        'stale-failed': ['PaymentFailed', { stale: true }],
       };
+      window.afsmSvg.renderTopology(labSvgStage, activeExampleKey, {
+        uid: 'lab',
+        phase: activeTraceState.phase,
+        lastEdgeId: lastLabEdgeId,
+        lastDecision: lastLabDecision,
+        visited: Array.from(visitedLabPhases),
+        onEvent: (action) => {
+          const mapped = labActionMap[action];
+          if (mapped) dispatchLabEvent(mapped[0], mapped[1] || {});
+          else dispatchLabEvent(action);
+        },
+      });
+    }
 
-      const authSubmitError = () => {
-        const form = activeTraceState.data.form;
-        if (!form.email.trim()) return 'Email is required.';
-        if (form.password.length < 6) return 'Password must be at least 6 characters.';
-        if (activeTraceState.data.mode === 'Register' && !form.name.trim()) return 'Name is required.';
-        return null;
-      };
+    if (labMmdCode) {
+      if (window.afsmHighlight) {
+        labMmdCode.innerHTML = window.afsmHighlight.highlightCode(example.mmd, 'mermaid');
+      } else {
+        labMmdCode.textContent = example.mmd;
+      }
+    }
 
-      const normalizeAuthForm = () => {
-        const form = activeTraceState.data.form;
-        const beforeName = form.name;
-        const beforeEmail = form.email;
-        form.name = form.name.trim();
-        form.email = form.email.trim();
-        logData('form.name', beforeName, form.name);
-        logData('form.email', beforeEmail, form.email);
-      };
+    if (!traceForm || typeof document.createElement !== 'function') return;
+    if (typeof traceForm.replaceChildren === 'function') {
+      traceForm.replaceChildren();
+    }
 
-      const handleAuthAction = action => {
-        if (action === 'auth-submit' && activeTraceState.phase === 'Editing') {
-          emitTrace('Event', 'SubmitClicked');
-          const error = authSubmitError();
-          if (error) {
-            emitTrace('Guard', 'case "invalid form" → true');
-            normalizeAuthForm();
-            const before = activeTraceState.data.errorMessage;
-            activeTraceState.data.errorMessage = error;
-            logData('errorMessage', before, error);
-            publishTrace(tr('Handled · validation error stays in Data', 'Handled · validation error를 Data에 저장'));
-            return;
-          }
-          emitTrace('Guard', 'case "' + activeTraceState.data.mode.toLowerCase() + ' form" → true');
-          normalizeAuthForm();
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'Submitting';
-          logPhase(beforePhase, activeTraceState.phase);
-          const form = activeTraceState.data.form;
-          const command = activeTraceState.data.mode === 'Login'
-            ? 'Login(email = ' + quoted(form.email) + ', password = "••••••")'
-            : 'Register(name = ' + quoted(form.name) + ', email = ' + quoted(form.email) + ', password = "••••••")';
-          publishTrace(
-            tr('Transitioned · authentication requested', 'Transitioned · 인증 요청'),
-            [{ kind: 'Command', message: command }],
-          );
-        }
-        if (action === 'auth-success' && activeTraceState.phase === 'Submitting') {
-          emitTrace('Event', 'AuthSucceeded(session)');
-          const email = activeTraceState.data.form.email;
-          const beforeData = cloneValue(activeTraceState.data);
-          activeTraceState.data = cloneValue(traceExamples.auth.initial.data);
-          emitTrace('Data', 'AuthData(form) → AuthData()');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'Authenticated(email=' + email + ')';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · authenticated State', 'Transitioned · 인증 State'));
-        }
-        if (action === 'auth-failure' && activeTraceState.phase === 'Submitting') {
-          emitTrace('Event', 'AuthFailed("Invalid credentials.")');
-          const before = activeTraceState.data.errorMessage;
-          activeTraceState.data.errorMessage = 'Invalid credentials.';
-          logData('errorMessage', before, activeTraceState.data.errorMessage);
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'Editing';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · retry is available', 'Transitioned · 재시도 가능'));
-        }
-      };
+    const s = activeTraceState;
 
-      const checkoutRequestId = () => Number((activeTraceState.phase.match(/requestId=(\d+)/) || [])[1] || 0);
+    const addInput = (labelText, value, disabled, onInput, placeholder = '') => {
+      const wrap = document.createElement('div');
+      wrap.className = 'trace-field';
+      const lbl = document.createElement('label');
+      lbl.textContent = labelText;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = value || '';
+      input.placeholder = placeholder;
+      input.disabled = disabled;
+      input.addEventListener('change', (e) => onInput(e.target.value));
+      wrap.append(lbl, input);
+      traceForm.append(wrap);
+    };
 
-      const startPayment = eventName => {
-        emitTrace('Event', eventName);
-        emitTrace('Guard', 'case "product loaded" → true');
-        const beforeId = activeTraceState.data.nextPaymentRequestId;
-        activeTraceState.data.nextPaymentRequestId += 1;
-        activeTraceState.data.errorMessage = null;
-        logData('nextPaymentRequestId', beforeId, activeTraceState.data.nextPaymentRequestId);
-        const beforePhase = activeTraceState.phase;
-        activeTraceState.phase = 'PaymentInProgress(requestId=' + activeTraceState.data.nextPaymentRequestId + ')';
-        logPhase(beforePhase, activeTraceState.phase);
-        publishTrace(
-          tr('Transitioned · payment requested', 'Transitioned · 결제 요청'),
-          [{
-            kind: 'Command',
-            message: 'SubmitPayment(requestId = ' + activeTraceState.data.nextPaymentRequestId + ', productId = 42)',
-          }],
+    const addButtonGroup = (titleText, buttons) => {
+      const block = document.createElement('div');
+      block.className = 'trace-actions-block';
+      const title = document.createElement('p');
+      title.className = 'trace-actions-title';
+      title.textContent = titleText;
+      const row = document.createElement('div');
+      row.className = 'event-btn-row';
+      buttons.forEach((b) => row.append(b));
+      block.append(title, row);
+      traceForm.append(block);
+    };
+
+    if (activeExampleKey === 'draft') {
+      addInput(
+        tr('Draft title (TitleChanged)', '초안 제목 (TitleChanged)'),
+        s.data.title,
+        s.phase !== 'Editing',
+        (v) => dispatchLabEvent('TitleChanged', { value: v }),
+        tr('e.g. Release 0.1.0 notes', '예: 0.1.0 릴리스 노트'),
+      );
+      addButtonGroup(tr('User & Repository Events', '사용자 · Repository 이벤트'), [
+        createActionButton('SaveClicked', () => dispatchLabEvent('SaveClicked'), 'is-primary-step'),
+        createActionButton('DraftSaveCompleted', () => dispatchLabEvent('DraftSaveCompleted')),
+        createActionButton('DraftSaveFailed', () => dispatchLabEvent('DraftSaveFailed'), 'is-stress'),
+      ]);
+    } else if (activeExampleKey === 'auth') {
+      const modeRow = document.createElement('div');
+      modeRow.className = 'trace-mode-row';
+      ['Login', 'Register'].forEach((m) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'trace-mode-btn';
+        b.textContent = m;
+        b.setAttribute('aria-pressed', String(s.data.mode === m));
+        b.addEventListener('click', () => dispatchLabEvent('ModeChanged', { mode: m }));
+        modeRow.append(b);
+      });
+      traceForm.append(modeRow);
+      if (s.data.mode === 'Register') {
+        addInput('Name', s.data.form.name, s.phase !== 'Editing', (v) =>
+          dispatchLabEvent('FieldChanged', { field: 'name', value: v }),
         );
-      };
+      }
+      addInput('Email', s.data.form.email, s.phase !== 'Editing', (v) =>
+        dispatchLabEvent('FieldChanged', { field: 'email', value: v }), 'dev@kez-lab.org');
+      addInput('Password', s.data.form.password, s.phase !== 'Editing', (v) =>
+        dispatchLabEvent('FieldChanged', { field: 'password', value: v }), '••••');
+      addButtonGroup(tr('Auth Events', '인증 이벤트'), [
+        createActionButton('SubmitClicked', () => dispatchLabEvent('SubmitClicked'), 'is-primary-step'),
+        createActionButton('AuthSucceeded', () => dispatchLabEvent('AuthSucceeded')),
+        createActionButton('AuthFailed', () => dispatchLabEvent('AuthFailed'), 'is-stress'),
+      ]);
+    } else if (activeExampleKey === 'checkout') {
+      addButtonGroup(tr('Flow Events', '흐름 이벤트'), [
+        createActionButton('ScreenEntered', () => dispatchLabEvent('ScreenEntered'), 'is-primary-step'),
+        createActionButton('ProductLoaded', () => dispatchLabEvent('ProductLoaded')),
+        createActionButton('ProductUnavailable', () => dispatchLabEvent('ProductUnavailable')),
+        createActionButton('PayClicked', () => dispatchLabEvent('PayClicked'), 'is-primary-step'),
+        createActionButton('PaymentSucceeded', () => dispatchLabEvent('PaymentSucceeded')),
+        createActionButton('PaymentFailed', () => dispatchLabEvent('PaymentFailed')),
+        createActionButton('RetryClicked', () => dispatchLabEvent('RetryClicked')),
+      ]);
+      addButtonGroup(tr('Edge-Case Stress Tests', '엣지 케이스 스트레스 테스트'), [
+        createActionButton(
+          tr('Stale PaymentFailed (old reqId)', '오래된 PaymentFailed (구 reqId)'),
+          () => dispatchLabEvent('PaymentFailed', { stale: true }),
+          'is-stress',
+        ),
+        createActionButton(
+          tr('Stale PaymentSucceeded', '오래된 PaymentSucceeded'),
+          () => dispatchLabEvent('PaymentSucceeded', { stale: true }),
+          'is-stress',
+        ),
+      ]);
+    } else if (activeExampleKey === 'product-editor') {
+      const canEdit = s.phase === 'EditingDraft' || s.phase === 'DraftSaved';
+      addInput(tr('Product Title', '상품명'), s.data.draft.form.title, !canEdit, (v) =>
+        dispatchLabEvent('FieldChanged', { field: 'title', value: v }), 'Afsm Mug');
+      addInput(tr('Price', '가격'), s.data.draft.form.priceText, !canEdit, (v) =>
+        dispatchLabEvent('FieldChanged', { field: 'priceText', value: v }), '24000');
+      addButtonGroup(tr('Editor & Workflow Events', '에디터 · 워크플로우 이벤트'), [
+        createActionButton('SaveDraftClicked', () => dispatchLabEvent('SaveDraftClicked')),
+        createActionButton('DraftSaveCompleted', () => dispatchLabEvent('DraftSaveCompleted')),
+        createActionButton('SubmitClicked', () => dispatchLabEvent('SubmitClicked'), 'is-primary-step'),
+        createActionButton('CancelUploadClicked', () => dispatchLabEvent('CancelUploadClicked'), 'is-stress'),
+        createActionButton('ImageUploadSucceeded', () => dispatchLabEvent('ImageUploadSucceeded')),
+        createActionButton('ReviewApproved', () => dispatchLabEvent('ReviewApproved')),
+        createActionButton('ReviewRejected', () => dispatchLabEvent('ReviewRejected'), 'is-stress'),
+        createActionButton('PublishClicked', () => dispatchLabEvent('PublishClicked'), 'is-primary-step'),
+        createActionButton('PublishSucceeded', () => dispatchLabEvent('PublishSucceeded')),
+        createActionButton('ContinueEditingClicked', () => dispatchLabEvent('ContinueEditingClicked')),
+      ]);
+    }
+  }
 
-      const handleCheckoutAction = action => {
-        if (action === 'checkout-enter' && activeTraceState.phase === 'Idle') {
-          emitTrace('Event', 'ScreenEntered');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'ProductLoading';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(
-            tr('Transitioned · product loading entered', 'Transitioned · 상품 로딩 진입'),
-            [{ kind: 'Command', message: 'LoadProduct(productId = 42)' }],
-          );
-        }
-        if (action === 'checkout-enter-again' && activeTraceState.phase === 'ProductLoading') {
-          emitTrace('Event', 'ScreenEntered');
-          publishTrace(tr('Ignored · product load already in flight', 'Ignored · 상품 로딩 진행 중'));
-        }
-        if (action === 'checkout-loaded' && activeTraceState.phase === 'ProductLoading') {
-          emitTrace('Event', 'ProductLoaded(product = Compose Backpack)');
-          const before = activeTraceState.data.product;
-          activeTraceState.data.product = { id: 42, title: 'Compose Backpack', priceCents: 12900 };
-          logData('product', before, activeTraceState.data.product);
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'ProductReady';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · product ready', 'Transitioned · 상품 준비 완료'));
-        }
-        if (action === 'checkout-unavailable' && activeTraceState.phase === 'ProductLoading') {
-          emitTrace('Event', 'ProductUnavailable');
-          const beforeError = activeTraceState.data.errorMessage;
-          activeTraceState.data.errorMessage = 'Product is no longer available.';
-          logData('errorMessage', beforeError, activeTraceState.data.errorMessage);
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'ProductUnavailable';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · product unavailable', 'Transitioned · 상품 없음'));
-        }
-        if (action === 'checkout-pay' && activeTraceState.phase === 'ProductReady') {
-          startPayment('PayClicked');
-        }
-        if (action === 'checkout-retry' && activeTraceState.phase === 'PaymentFailed') {
-          startPayment('RetryClicked');
-        }
-        if (action === 'checkout-stale-result' && activeTraceState.phase.startsWith('PaymentInProgress')) {
-          emitTrace('Event', 'PaymentSucceeded(requestId = 0, orderId = 8999)');
-          emitTrace('Guard', 'case "matching request" → false');
-          publishTrace(tr('Ignored · stale payment success result', 'Ignored · 오래된 결제 성공 결과'));
-        }
-        if (action === 'checkout-payment-success' && activeTraceState.phase.startsWith('PaymentInProgress')) {
-          const requestId = checkoutRequestId();
-          emitTrace('Event', 'PaymentSucceeded(requestId = ' + requestId + ', orderId = 9001)');
-          emitTrace('Guard', 'case "matching request" → true');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'Completed(orderId=9001)';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · durable completion', 'Transitioned · 지속되는 완료'));
-        }
-        if (action === 'checkout-payment-failure' && activeTraceState.phase.startsWith('PaymentInProgress')) {
-          const requestId = checkoutRequestId();
-          emitTrace('Event', 'PaymentFailed(requestId = ' + requestId + ', message = "Card declined.")');
-          emitTrace('Guard', 'case "matching request" → true');
-          const beforeError = activeTraceState.data.errorMessage;
-          activeTraceState.data.errorMessage = 'Card declined.';
-          logData('errorMessage', beforeError, activeTraceState.data.errorMessage);
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'PaymentFailed';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · retry is available', 'Transitioned · 재시도 가능'));
-        }
-        if (action === 'checkout-pay-again' && activeTraceState.phase.startsWith('Completed')) {
-          emitTrace('Event', 'PayClicked');
-          publishTrace(tr('Ignored · checkout already complete', 'Ignored · 결제 이미 완료'));
-        }
-      };
+  function resetExampleLab() {
+    const example = TRACE_EXAMPLES[activeExampleKey] || TRACE_EXAMPLES.draft;
+    activeTraceState = deepClone(example.initial);
+    traceSequence = 0;
+    lastLabEdgeId = null;
+    lastLabDecision = null;
+    visitedLabPhases = new Set([activeTraceState.phase]);
+    if (traceList && typeof traceList.replaceChildren === 'function') {
+      traceList.replaceChildren();
+    }
+    if (traceProgress) {
+      traceProgress.textContent = tr('0 events', '0건 기록');
+    }
+    renderInteractionPanel();
+  }
 
-      const editorValidationError = () => {
-        const form = activeTraceState.data.draft.form;
-        const price = Number(form.priceText);
-        if (!form.title.trim()) return 'Title is required.';
-        if (form.description.trim().length < 10) return 'Description must be at least 10 characters.';
-        if (!Number.isFinite(price) || price <= 0) return 'Enter a valid price.';
-        return null;
-      };
+  function selectExample(key, shouldScroll = false) {
+    if (!TRACE_EXAMPLES[key]) return;
+    activeExampleKey = key;
+    const example = TRACE_EXAMPLES[key];
 
-      const normalizeEditorForm = () => {
-        const form = activeTraceState.data.draft.form;
-        ['title', 'description', 'priceText'].forEach(key => {
-          const before = form[key];
-          form[key] = form[key].trim();
-          logData('draft.form.' + key, before, form[key]);
-        });
-      };
+    exampleButtons.forEach((btn) => {
+      const active = btn.dataset.openExample === key;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
 
-      const submitEditor = eventName => {
-        emitTrace('Event', eventName);
-        const error = editorValidationError();
-        if (error) {
-          emitTrace('Guard', 'case "invalid draft" → true');
-          const before = activeTraceState.data.errorMessage;
-          activeTraceState.data.errorMessage = error;
-          logData('errorMessage', before, error);
-          publishTrace(tr('Handled · validation error stays in Data', 'Handled · validation error를 Data에 저장'));
-          return;
-        }
-        emitTrace('Guard', 'case "valid draft" → true');
-        normalizeEditorForm();
-        const beforePhase = activeTraceState.phase;
-        activeTraceState.phase = 'ImageUploadInProgress';
-        logPhase(beforePhase, activeTraceState.phase);
-        publishTrace(
-          tr('Transitioned · upload phase owns work', 'Transitioned · upload phase가 작업 소유'),
-          [{ kind: 'Invoke', message: 'StartImageUpload(draft) · cancellable on phase exit' }],
-        );
-      };
+    if (traceTitle) traceTitle.textContent = example.title;
+    if (traceSummary) traceSummary.textContent = example.summary[getLanguage()];
+    if (traceGuideLink) {
+      traceGuideLink.setAttribute('href', `#/docs/${example.guideKey}`);
+    }
 
-      const handleEditorAction = action => {
-        if (action === 'editor-save' && activeTraceState.phase === 'EditingDraft') {
-          emitTrace('Event', 'SaveDraftClicked');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'SavingDraft';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(
-            tr('Transitioned · draft save requested', 'Transitioned · draft 저장 요청'),
-            [{ kind: 'Command', message: 'SaveDraft(draft)' }],
-          );
-        }
-        if (action === 'editor-draft-saved' && activeTraceState.phase === 'SavingDraft') {
-          emitTrace('Event', 'DraftSaveCompleted');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'DraftSaved';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · draft saved', 'Transitioned · draft 저장 완료'));
-        }
-        if (action === 'editor-continue' && (
-          activeTraceState.phase === 'DraftSaved' ||
-          activeTraceState.phase.startsWith('Rejected') ||
-          activeTraceState.phase === 'Approved'
-        )) {
-          emitTrace('Event', 'ContinueEditingClicked');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'EditingDraft';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · editing resumed', 'Transitioned · 편집 재개'));
-        }
-        if (action === 'editor-submit' && (
-          activeTraceState.phase === 'EditingDraft' ||
-          activeTraceState.phase === 'DraftSaved'
-        )) {
-          submitEditor('SubmitClicked');
-        }
-        if (action === 'editor-resubmit' && activeTraceState.phase.startsWith('Rejected')) {
-          submitEditor('ResubmitClicked');
-        }
-        if (action === 'editor-upload-success' && activeTraceState.phase === 'ImageUploadInProgress') {
-          emitTrace('Event', 'ImageUploadSucceeded(uploadToken = "upload-1")');
-          const beforeAttempt = activeTraceState.data.draft.reviewAttempt;
-          activeTraceState.data.draft.reviewAttempt += 1;
-          logData('draft.reviewAttempt', beforeAttempt, activeTraceState.data.draft.reviewAttempt);
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'ReviewSubmissionInProgress(upload-1)';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(
-            tr('Transitioned · review submission entered', 'Transitioned · 심사 제출 진입'),
-            [{ kind: 'Command', message: 'StartReviewSubmission(draft, uploadToken = "upload-1")' }],
-          );
-        }
-        if (action === 'editor-upload-failure' && activeTraceState.phase === 'ImageUploadInProgress') {
-          emitTrace('Event', 'ImageUploadFailed("Image upload failed.")');
-          const beforeError = activeTraceState.data.errorMessage;
-          activeTraceState.data.errorMessage = 'Image upload failed.';
-          logData('errorMessage', beforeError, activeTraceState.data.errorMessage);
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'EditingDraft';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · return to editing', 'Transitioned · 편집으로 복귀'));
-        }
-        if (action === 'editor-cancel-upload' && activeTraceState.phase === 'ImageUploadInProgress') {
-          emitTrace('Event', 'CancelUploadClicked');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'EditingDraft';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · phase-owned upload cancelled', 'Transitioned · phase 소유 업로드 취소'));
-        }
-        if (action === 'editor-review-approved' && activeTraceState.phase.startsWith('ReviewSubmissionInProgress')) {
-          emitTrace('Event', 'ReviewApproved');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'Approved';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · publish is available', 'Transitioned · 게시 가능'));
-        }
-        if (action === 'editor-review-rejected' && activeTraceState.phase.startsWith('ReviewSubmissionInProgress')) {
-          emitTrace('Event', 'ReviewRejected("Add more detail.")');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'Rejected(reason=Add more detail.)';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · draft can be edited and resubmitted', 'Transitioned · 수정 후 재제출 가능'));
-        }
-        if (action === 'editor-publish' && activeTraceState.phase === 'Approved') {
-          emitTrace('Event', 'PublishClicked');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'PublishInProgress';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(
-            tr('Transitioned · publish requested', 'Transitioned · 게시 요청'),
-            [{ kind: 'Command', message: 'StartProductPublish(draft)' }],
-          );
-        }
-        if (action === 'editor-publish-success' && activeTraceState.phase === 'PublishInProgress') {
-          emitTrace('Event', 'PublishSucceeded(productId = 501)');
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'Published(productId=501, title=' + activeTraceState.data.draft.form.title + ')';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · durable published State', 'Transitioned · 지속되는 게시 State'));
-        }
-        if (action === 'editor-publish-failure' && activeTraceState.phase === 'PublishInProgress') {
-          emitTrace('Event', 'PublishFailed("Publishing failed.")');
-          const beforeError = activeTraceState.data.errorMessage;
-          activeTraceState.data.errorMessage = 'Publishing failed.';
-          logData('errorMessage', beforeError, activeTraceState.data.errorMessage);
-          const beforePhase = activeTraceState.phase;
-          activeTraceState.phase = 'Approved';
-          logPhase(beforePhase, activeTraceState.phase);
-          publishTrace(tr('Transitioned · publish can be retried', 'Transitioned · 게시 재시도 가능'));
-        }
-      };
+    resetExampleLab();
 
-      const handleTraceAction = action => {
-        if (action.startsWith('draft-')) handleDraftAction(action);
-        if (action.startsWith('auth-')) handleAuthAction(action);
-        if (action.startsWith('checkout-')) handleCheckoutAction(action);
-        if (action.startsWith('editor-')) handleEditorAction(action);
-      };
+    if (shouldScroll && exampleLab && typeof exampleLab.scrollIntoView === 'function') {
+      exampleLab.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
 
-      exampleButtons.forEach(button => {
-        button.addEventListener('click', () => selectExample(button.dataset.openExample));
-      });
-      traceForm.addEventListener('input', event => handleTraceInput(event.target));
-      traceForm.addEventListener('change', event => {
-        if (event.target.dataset.field === 'auth-mode') handleAuthModeChange(event.target.value);
-      });
-      traceForm.addEventListener('click', event => {
-        const button = event.target.closest('[data-action]');
-        if (button) handleTraceAction(button.dataset.action);
-      });
-      traceResetButton.addEventListener('click', resetExampleLab);
+  // Bind UI events (guarded for vm check-docs.mjs environment)
+  exampleButtons.forEach((btn) => {
+    btn.addEventListener('click', () => selectExample(btn.dataset.openExample, false));
+  });
 
+  if (traceResetButton) {
+    traceResetButton.addEventListener('click', resetExampleLab);
+  }
+
+  const heroBtns = document.querySelectorAll('[data-hero-action]');
+  heroBtns.forEach((btn) => {
+    btn.addEventListener('click', () => heroDispatch(btn.dataset.heroAction));
+  });
+
+  const compareTabs = document.querySelectorAll('[data-compare-tab]');
+  compareTabs.forEach((btn) => {
+    btn.addEventListener('click', () => renderCompareScenario(btn.dataset.compareTab));
+  });
+
+  // Expose public API (checked by scripts/check-docs.mjs)
   window.afsmTraceLab = {
     selectExample,
     resetExampleLab,
+    renderHeroWorkbench,
+    renderCompareScenario: () => renderCompareScenario(activeCompareKey),
+    refreshLanguage() {
+      renderHeroWorkbench();
+      renderCompareScenario(activeCompareKey);
+      const ex = TRACE_EXAMPLES[activeExampleKey];
+      if (ex && traceSummary) traceSummary.textContent = ex.summary[getLanguage()];
+      renderInteractionPanel();
+    },
   };
 })();

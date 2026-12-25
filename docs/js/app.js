@@ -1,607 +1,776 @@
-// Documentation App Shell for Afsm
+// Main Application Controller: Routing, Markdown Docs Hub, Theme Toggle, i18n, and Cmd+K Search Dialog
 (() => {
+  const root = document.documentElement;
+  const header = document.querySelector('.site-header');
   const guideData = window.afsmGuideData || {};
 
-  (() => {
-      const root = document.documentElement;
-      const body = document.body;
-      const menuButton = document.querySelector('#menu-button');
-      const sidebar = document.querySelector('#sidebar');
-      const scrim = document.querySelector('#mobile-scrim');
-      const searchInput = document.querySelector('#docs-search');
-      const searchResults = document.querySelector('#search-results');
-      const languageButtons = document.querySelectorAll('[data-set-language]');
-      const navLinks = document.querySelectorAll('[data-nav-link]');
-      const tocLinks = document.querySelectorAll('[data-toc-link]');
-      const observedSections = document.querySelectorAll('#installation, #quickstart, #concepts, #android-integration, #api-reference, #guides, #examples');
-      const exampleButtons = document.querySelectorAll('[data-open-example]');
-      const exampleLab = document.querySelector('#example-lab');
-      const traceTitle = document.querySelector('#trace-title');
-      const traceSummary = document.querySelector('#trace-summary');
-      const traceGuideLink = document.querySelector('#trace-guide-link');
-      const traceForm = document.querySelector('#trace-form');
-      const tracePhase = document.querySelector('#trace-phase');
-      const traceData = document.querySelector('#trace-data');
-      const traceList = document.querySelector('#trace-list');
-      const traceProgress = document.querySelector('#trace-progress');
-      const traceResetButton = document.querySelector('#trace-reset');
+  const GUIDE_GROUPS = [
+    {
+      title: { en: 'Getting Started', ko: '시작하기' },
+      keys: ['getting-started', 'modeling-rules'],
+    },
+    {
+      title: { en: 'Engineering Guides', ko: '개발 가이드' },
+      keys: ['testing-guide', 'graph-generation', 'restoration-command-ui-policy', 'sample-shop-afsm-guide'],
+    },
+    {
+      title: { en: 'Walkthroughs', ko: '실전 화면 예제' },
+      keys: ['examples', 'auth-walkthrough', 'checkout-walkthrough', 'product-editor-walkthrough'],
+    },
+    {
+      title: { en: 'Reference', ko: '레퍼런스' },
+      keys: ['afsm-public-api', 'release-readiness'],
+    },
+  ];
 
-      const copyLabels = {
-        en: { copy: 'Copy', copied: 'Copied' },
-        ko: { copy: '복사', copied: '복사됨' },
-      };
+  const INSTALL_SNIPPETS = {
+    gradle: {
+      file: 'app/build.gradle.kts',
+      lang: 'kotlin',
+      code: `dependencies {
+    implementation("io.github.kez-lab:afsm-core:0.1.0")
+    implementation("io.github.kez-lab:afsm-runtime:0.1.0")
+    implementation("io.github.kez-lab:afsm-viewmodel:0.1.0")
+    testImplementation("io.github.kez-lab:afsm-test:0.1.0")
+}`,
+    },
+    catalog: {
+      file: 'gradle/libs.versions.toml',
+      lang: 'kotlin',
+      code: `[versions]
+afsm = "0.1.0"
 
-            const searchItems = [
-        { en: 'Overview', ko: '개요', groupEn: 'Getting started', groupKo: '시작하기', href: '#overview', keywords: 'intro status compatibility 시작 상태 호환성' },
-        { en: 'Installation', ko: '설치', groupEn: 'Getting started', groupKo: '시작하기', href: '#installation', keywords: 'maven local gradle dependency repository 설치 의존성' },
-        { en: '5-minute quickstart', ko: '5분 Quickstart', groupEn: 'Getting started', groupKo: '시작하기', href: '#quickstart', keywords: 'draft machine first tutorial 머신 예제' },
-        { en: 'State, Event, Command', ko: 'State, Event, Command', groupEn: 'Fundamentals', groupKo: '기본 개념', href: '#concepts', keywords: 'phase data decision transitioned handled ignored invalid 개념' },
-        { en: 'Android integration', ko: 'Android 연동', groupEn: 'Fundamentals', groupKo: '기본 개념', href: '#android-integration', keywords: 'viewmodel compose stateflow command handler 연동' },
-        { en: 'API quick reference', ko: 'API 빠른 참조', groupEn: 'Reference', groupKo: '레퍼런스', href: '#api-reference', keywords: 'afsmstate reducer machine host dsl reference api' },
-        { en: 'Getting started tutorial', ko: '시작하기 튜토리얼', groupEn: 'Getting started', groupKo: '시작하기', href: '#/guide/getting-started', keywords: 'draft tutorial guide 시작 튜토리얼' },
-        { en: 'Modeling rules', ko: '모델링 규칙', groupEn: 'Guide', groupKo: '가이드', href: '#/guide/modeling-rules', keywords: 'phase data events command stale results 모델링' },
-        { en: 'Testing guide', ko: '테스트 가이드', groupEn: 'Guide', groupKo: '가이드', href: '#/guide/testing-guide', keywords: 'junit transition viewmodel test assertion 테스트' },
-        { en: 'Graph generation', ko: '그래프 생성', groupEn: 'Guide', groupKo: '가이드', href: '#/guide/graph-generation', keywords: 'mermaid mmd ksp graph topology 그래프' },
-        { en: 'Restoration and UI policy', ko: '복원과 UI 정책', groupEn: 'Guide', groupKo: '가이드', href: '#/guide/restoration-command-ui-policy', keywords: 'savedstatehandle restore navigation ui 복원' },
-        { en: 'Sample Shop guide', ko: 'Sample Shop 가이드', groupEn: 'Guide', groupKo: '가이드', href: '#/guide/sample-shop-afsm-guide', keywords: 'sample shop app architecture 가이드' },
-        { en: 'Full public API', ko: '전체 공개 API', groupEn: 'Reference', groupKo: '레퍼런스', href: '#/guide/afsm-public-api', keywords: 'signature overload config runtime public api' },
-        { en: 'Release readiness', ko: '릴리스 준비 상태', groupEn: 'Reference', groupKo: '레퍼런스', href: '#/guide/release-readiness', keywords: 'compatibility baseline verification release 릴리스' },
-        { en: 'Auth walkthrough', ko: 'Auth 화면 가이드', groupEn: 'Walkthroughs', groupKo: '예제 실습', href: '#/guide/auth-walkthrough', keywords: 'auth login register validation walkthrough' },
-        { en: 'Checkout walkthrough', ko: 'Checkout 결제 화면 가이드', groupEn: 'Walkthroughs', groupKo: '예제 실습', href: '#/guide/checkout-walkthrough', keywords: 'checkout payment retry restoration walkthrough' },
-        { en: 'Product Editor walkthrough', ko: 'Product Editor 화면 가이드', groupEn: 'Walkthroughs', groupKo: '예제 실습', href: '#/guide/product-editor-walkthrough', keywords: 'editor upload cancel review publish walkthrough' },
-        { en: 'Examples', ko: '예제', groupEn: 'Learning path', groupKo: '학습 순서', href: '#examples', keywords: 'draft auth checkout product editor sample 예제' },
-      ];
+[libraries]
+afsm-core = { module = "io.github.kez-lab:afsm-core", version.ref = "afsm" }
+afsm-runtime = { module = "io.github.kez-lab:afsm-runtime", version.ref = "afsm" }
+afsm-viewmodel = { module = "io.github.kez-lab:afsm-viewmodel", version.ref = "afsm" }
+afsm-test = { module = "io.github.kez-lab:afsm-test", version.ref = "afsm" }
 
+[plugins]
+afsm-graph = { id = "io.github.kez-lab.afsm.graph", version.ref = "afsm" }`,
+    },
+    graph: {
+      file: 'app/build.gradle.kts',
+      lang: 'kotlin',
+      code: `plugins {
+    id("com.google.devtools.ksp")
+    id("io.github.kez-lab.afsm.graph") version "0.1.0"
+}
 
-      const getLanguage = () => root.dataset.language || 'en';
-      const scrollBehavior = () => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-      const themeButton = document.querySelector('#theme-toggle');
-      const systemTheme = matchMedia('(prefers-color-scheme: dark)');
-      let explicitTheme = false;
-      try { explicitTheme = ['light', 'dark'].includes(localStorage.getItem('afsm-docs-theme')); } catch (_) {}
-      const applyTheme = theme => {
-        root.dataset.theme = theme;
-        themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
-        document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#111916' : '#ffffff';
-      };
-      applyTheme(root.dataset.theme || (systemTheme.matches ? 'dark' : 'light'));
-      themeButton.addEventListener('click', () => {
-        explicitTheme = true;
-        applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
-        try { localStorage.setItem('afsm-docs-theme', root.dataset.theme); } catch (_) {}
-      });
-      systemTheme.addEventListener('change', event => {
-        if (!explicitTheme) applyTheme(event.matches ? 'dark' : 'light');
-      });
+// Generates Mermaid diagrams & fails \`./gradlew check\` on diagram drift
+afsmGraph {
+    checkedInDir.set(layout.projectDirectory.dir("afsm-graph"))
+}`,
+    },
+  };
 
-      const updateLocalizedAttributes = language => {
-        document.querySelectorAll('[data-aria-en]').forEach(element => {
-          element.setAttribute('aria-label', language === 'ko' ? element.dataset.ariaKo : element.dataset.ariaEn);
-        });
-        document.querySelectorAll('[data-placeholder-en]').forEach(element => {
-          element.setAttribute('placeholder', language === 'ko' ? element.dataset.placeholderKo : element.dataset.placeholderEn);
-        });
-      };
+  let currentView = 'overview';
+  let currentGuideKey = 'getting-started';
+  let activeInstallTab = 'gradle';
 
-      const setLanguage = language => {
-        const previousLanguage = root.dataset.language;
-        root.dataset.language = language;
-        root.lang = language;
-        document.title = language === 'ko' ? 'Afsm 시작하기 · Afsm Docs' : 'Getting started · Afsm Docs';
-        document.querySelector('meta[name="description"]').content = language === 'ko'
-          ? 'Afsm 공식 문서: 설치, Quickstart, Android 연동, API 참조, 테스트, 그래프, 예제를 한국어와 영어로 제공합니다.'
-          : 'Official Afsm documentation: installation, quickstart, Android integration, API reference, testing, graphs, and examples in English and Korean.';
-        languageButtons.forEach(button => {
-          button.setAttribute('aria-pressed', String(button.dataset.setLanguage === language));
-        });
-        updateLocalizedAttributes(language);
-        renderSearch(searchInput.value);
-        if (activeGuideKey) {
-          renderGuide(activeGuideKey);
-        }
-        if (previousLanguage && previousLanguage !== language && !exampleLab.hidden) {
-          resetExampleLab();
-        }
-        try {
-          localStorage.setItem('afsm-docs-language', language);
-        } catch (_) {
-          // Local-file viewing can deny storage; the current session still works.
-        }
-      };
+  const getLanguage = () => root.dataset.language || 'en';
+  const tr = (en, ko) => (getLanguage() === 'ko' ? ko : en);
 
-      const openMenu = () => {
-        body.classList.add('nav-open');
-        menuButton.setAttribute('aria-expanded', 'true');
-      };
+  /* ========================================================================
+     1. Dark / Light Theme Toggle (modern-web-guidance: dark-mode-toggle)
+     ======================================================================== */
+  const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+  const themeToggleBtn = document.querySelector('#theme-toggle');
 
-      const closeMenu = () => {
-        body.classList.remove('nav-open');
-        menuButton.setAttribute('aria-expanded', 'false');
-      };
+  function getSystemScheme() {
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
 
-      const closeSearch = () => {
-        searchResults.classList.remove('is-open');
-        searchInput.setAttribute('aria-expanded', 'false');
-        searchResults.replaceChildren();
-      };
+  function getStoredScheme() {
+    try {
+      const v = localStorage.getItem('color-scheme');
+      return v === 'light' || v === 'dark' ? v : null;
+    } catch {
+      return null;
+    }
+  }
 
-      function renderSearch(query) {
-        const language = getLanguage();
-        const normalized = query.trim().toLowerCase();
-        searchResults.replaceChildren();
-        if (!normalized) {
-          searchResults.classList.remove('is-open');
-        searchInput.setAttribute('aria-expanded', 'false');
-          return;
-        }
+  function applyColorScheme(value) {
+    if (!colorSchemeMeta) return;
+    root.classList.add('no-theme-transition');
+    colorSchemeMeta.content = value || 'light dark';
+    void root.offsetHeight;
+    root.classList.remove('no-theme-transition');
+  }
 
-        const tokens = normalized.split(/\s+/);
-        const matches = searchItems.map(item => {
-          const guide = guideData[item.href.replace('#/guide/', '')];
-          const content = guide ? (guide[language] || guide.en || '') : '';
-          const title = `${item.en} ${item.ko} ${item.keywords}`.toLowerCase();
-          const haystack = `${title} ${content.toLowerCase()}`;
-          const score = tokens.every(token => haystack.includes(token))
-            ? 1 + tokens.filter(token => title.includes(token)).length * 5 : 0;
-          const index = content.toLowerCase().indexOf(tokens[0]);
-          const excerpt = index >= 0 ? content.slice(Math.max(0, index - 45), index + 125).replace(/[`#*\n]/g, ' ').trim() : '';
-          return { ...item, score, excerpt };
-        }).filter(item => item.score > 0).sort((a, b) => b.score - a.score).slice(0, 8);
-        document.querySelector('#search-status').textContent = language === 'ko'
-          ? `${matches.length}개 검색 결과` : `${matches.length} search results`;
+  function toggleColorScheme() {
+    const stored = getStoredScheme();
+    const system = getSystemScheme();
+    const rendered = stored || system;
+    const target = rendered === 'dark' ? 'light' : 'dark';
 
-        if (!matches.length) {
-          const empty = document.createElement('li');
-          empty.className = 'search-empty';
-          empty.textContent = language === 'ko' ? '일치하는 문서가 없습니다.' : 'No matching documentation.';
-          searchResults.append(empty);
-        } else {
-          matches.forEach(item => {
-            const listItem = document.createElement('li');
-            const link = document.createElement('a');
-            const title = document.createElement('span');
-            const group = document.createElement('small');
-            link.href = item.href;
-            title.textContent = language === 'ko' ? item.ko : item.en;
-            group.textContent = language === 'ko' ? item.groupKo : item.groupEn;
-            link.append(title, group);
-            if (item.excerpt) {
-              const excerpt = document.createElement('p');
-              excerpt.className = 'search-excerpt';
-              excerpt.textContent = item.excerpt;
-              link.append(excerpt);
-            }
-            link.addEventListener('click', () => {
-              closeSearch();
-              closeMenu();
-            });
-            listItem.append(link);
-            searchResults.append(listItem);
-          });
-        }
-        searchResults.classList.add('is-open');
-        searchInput.setAttribute('aria-expanded', 'true');
+    try {
+      if (target === system) {
+        localStorage.removeItem('color-scheme');
+        applyColorScheme('light dark');
+      } else {
+        localStorage.setItem('color-scheme', target);
+        applyColorScheme(target);
+      }
+    } catch {
+      applyColorScheme(target);
+    }
+  }
+
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener('click', toggleColorScheme);
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'color-scheme') {
+      applyColorScheme(getStoredScheme() || 'light dark');
+    }
+  });
+
+  /* ========================================================================
+     2. Language Switching (EN / KO)
+     ======================================================================== */
+  function setLanguage(lang) {
+    const normalized = lang === 'ko' ? 'ko' : 'en';
+    root.dataset.language = normalized;
+    root.lang = normalized;
+    try {
+      localStorage.setItem('afsm-language', normalized);
+    } catch {
+      // ignore storage errors
+    }
+
+    document.querySelectorAll('[data-set-language]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.setLanguage === normalized));
+    });
+
+    const searchIn = document.querySelector('#search-dialog-input');
+    if (searchIn) {
+      searchIn.placeholder = normalized === 'ko'
+        ? '가이드, API 심볼, 예제 머신 검색...'
+        : 'Search guides, API symbols, examples...';
+    }
+    const apiIn = document.querySelector('#api-search-input');
+    if (apiIn) {
+      apiIn.placeholder = normalized === 'ko'
+        ? '심볼 필터 (예: AfsmHost, invoke)...'
+        : 'Filter symbols (e.g. AfsmHost, invoke)...';
+    }
+
+    renderDocsSidebar();
+    renderInstallTab(activeInstallTab);
+    if (currentView === 'docs') {
+      renderGuide(currentGuideKey);
+    }
+    if (window.afsmTraceLab && typeof window.afsmTraceLab.refreshLanguage === 'function') {
+      window.afsmTraceLab.refreshLanguage();
+    }
+    if (window.afsmApiExplorer && typeof window.afsmApiExplorer.render === 'function') {
+      window.afsmApiExplorer.render();
+    }
+  }
+
+  document.querySelectorAll('[data-set-language]').forEach((btn) => {
+    btn.addEventListener('click', () => setLanguage(btn.dataset.setLanguage));
+  });
+
+  /* ========================================================================
+     3. Copy to Clipboard Helper
+     ======================================================================== */
+  function copyText(text, btn) {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(() => {
+      if (!btn) return;
+      const prev = btn.textContent;
+      btn.textContent = tr('Copied', '복사됨');
+      setTimeout(() => {
+        btn.textContent = prev;
+      }, 1500);
+    }).catch(() => {});
+  }
+
+  document.addEventListener('click', (e) => {
+    const rawBtn = e.target.closest('[data-copy-raw]');
+    if (rawBtn) {
+      copyText(decodeURIComponent(rawBtn.dataset.copyRaw), rawBtn);
+      return;
+    }
+    const targetBtn = e.target.closest('[data-copy-text]');
+    if (targetBtn) {
+      copyText(targetBtn.dataset.copyText, targetBtn);
+    }
+  });
+
+  /* ========================================================================
+     4. Install Tabs (Landing)
+     ======================================================================== */
+  function renderInstallTab(key) {
+    activeInstallTab = INSTALL_SNIPPETS[key] ? key : 'gradle';
+    const snippet = INSTALL_SNIPPETS[activeInstallTab];
+    document.querySelectorAll('[data-install-tab]').forEach((btn) => {
+      btn.setAttribute('aria-selected', String(btn.dataset.installTab === activeInstallTab));
+    });
+    const fileEl = document.querySelector('#install-code-file');
+    const codeEl = document.querySelector('#install-code-body');
+    const copyBtn = document.querySelector('#install-code-copy');
+    if (fileEl) fileEl.textContent = snippet.file;
+    if (codeEl) {
+      codeEl.innerHTML = window.afsmHighlight
+        ? window.afsmHighlight.highlightCode(snippet.code, snippet.lang)
+        : snippet.code;
+    }
+    if (copyBtn) {
+      copyBtn.dataset.copyRaw = encodeURIComponent(snippet.code);
+      copyBtn.textContent = tr('Copy', '복사');
+    }
+  }
+
+  document.querySelectorAll('[data-install-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => renderInstallTab(btn.dataset.installTab));
+  });
+
+  /* ========================================================================
+     5. Markdown Renderer for Docs Hub
+     ======================================================================== */
+  const esc = (s) => (window.afsmHighlight ? window.afsmHighlight.escapeHtml(s) : s);
+
+  function slugify(text) {
+    return String(text)
+      .toLowerCase()
+      .replace(/[^\w\u3131-\uD79D\s-]/g, '')
+      .trim()
+      .replace(/\s+/g, '-');
+  }
+
+  function renderInline(text) {
+    let out = esc(text);
+    // Inline code
+    out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+    // Bold
+    out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    // Links (rewrite internal .md links to #/docs/<key>)
+    out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
+      const mdMatch = href.match(/^([a-z0-9-]+?)(?:\.ko)?\.md(?:#([a-z0-9-]+))?$/i);
+      if (mdMatch && guideData[mdMatch[1]]) {
+        return `<a href="#/docs/${mdMatch[1]}">${label}</a>`;
+      }
+      if (href === 'index.html') {
+        return `<a href="#/">${label}</a>`;
+      }
+      const external = /^https?:\/\//.test(href);
+      return `<a href="${href}"${external ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
+    });
+    return out;
+  }
+
+  function renderMarkdown(md) {
+    const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+    const html = [];
+    const headings = [];
+    let i = 0;
+
+    // Skip top H1 (rendered in page header)
+    while (i < lines.length && lines[i].trim() === '') i++;
+    if (i < lines.length && lines[i].startsWith('# ')) i++;
+
+    while (i < lines.length) {
+      const line = lines[i];
+      const trimmed = line.trim();
+
+      if (!trimmed) {
+        i++;
+        continue;
       }
 
-      menuButton.addEventListener('click', () => {
-        body.classList.contains('nav-open') ? closeMenu() : openMenu();
-      });
-      scrim.addEventListener('click', closeMenu);
-      sidebar.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
-
-      languageButtons.forEach(button => {
-        button.addEventListener('click', () => setLanguage(button.dataset.setLanguage));
-      });
-
-      searchInput.addEventListener('input', () => renderSearch(searchInput.value));
-      searchInput.addEventListener('focus', () => renderSearch(searchInput.value));
-      document.addEventListener('click', event => {
-        if (!event.target.closest('.search-wrap')) closeSearch();
-      });
-      document.addEventListener('keydown', event => {
-        const target = event.target;
-        const isTyping = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target.isContentEditable;
-        if ((event.key === '/' && !isTyping) || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k')) {
-          event.preventDefault();
-          searchInput.focus();
+      // Fenced code block
+      if (trimmed.startsWith('```')) {
+        const lang = trimmed.slice(3).trim() || 'text';
+        const buf = [];
+        i++;
+        while (i < lines.length && !lines[i].trim().startsWith('```')) {
+          buf.push(lines[i]);
+          i++;
         }
-        if (searchResults.classList.contains('is-open') && event.target.closest('.search-wrap')) {
-          const links = [...searchResults.querySelectorAll('a')];
-          const current = links.indexOf(document.activeElement);
-          if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && links.length) {
-            event.preventDefault();
-            const next = current < 0 ? (event.key === 'ArrowDown' ? 0 : links.length - 1)
-              : (current + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
-            links[next].focus();
-          }
-          if (event.key === 'Enter' && document.activeElement === searchInput && links.length) {
-            event.preventDefault();
-            links[0].click();
-          }
-        }
-        if (event.key === 'Escape') {
-          const searching = event.target.closest('.search-wrap');
-          closeSearch();
-          closeMenu();
-          if (searching) searchInput.focus();
-        }
-      });
-
-      document.querySelectorAll('.copy-button').forEach(button => {
-        button.addEventListener('click', async () => {
-          const language = getLanguage();
-          const target = document.querySelector(`#${button.dataset.copyTarget}`);
-          try {
-            await navigator.clipboard.writeText(target.textContent);
-            button.querySelector(`[data-lang="${language}"]`).textContent = copyLabels[language].copied;
-            window.setTimeout(() => {
-              button.querySelector(`[data-lang="${language}"]`).textContent = copyLabels[language].copy;
-            }, 1200);
-          } catch (_) {
-            const selection = window.getSelection();
-            const range = document.createRange();
-            range.selectNodeContents(target);
-            selection.removeAllRanges();
-            selection.addRange(range);
-          }
-        });
-      });
-
-  let activeGuideKey = null;
-
-      const hubArticle = document.querySelector('#hub-article');
-      const guideArticle = document.querySelector('#guide-article');
-      const guideBreadcrumbCategory = document.querySelector('#guide-breadcrumb-category');
-      const guideBreadcrumbTitle = document.querySelector('#guide-breadcrumb-title');
-      const guideTitle = document.querySelector('#guide-title');
-      const guideLead = document.querySelector('#guide-lead');
-      const guideGithubLink = document.querySelector('#guide-github-link');
-      const guideBody = document.querySelector('#guide-body');
-      const guidePagination = document.querySelector('#guide-pagination');
-      const onThisPageToc = document.querySelector('.on-this-page');
-      const tocList = document.querySelector('.on-this-page .toc-list');
-      const hubTocHtml = tocList ? tocList.innerHTML : '';
-
-      function escapeHtml(str) {
-        return str.replace(/&/g, '&amp;')
-                  .replace(/</g, '&lt;')
-                  .replace(/>/g, '&gt;')
-                  .replace(/"/g, '&quot;')
-                  .replace(/'/g, '&#039;');
-      }
-
-      function inlineMarkdown(str) {
-        let s = str;
-        s = s.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-        s = s.replace(/\*(.*?)\*/g, '<em>$1</em>');
-        s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-        s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, label, href) => {
-          if (href.endsWith('.md') && !href.startsWith('http')) {
-            const guideKey = href.replace(/\.md$/, '').replace(/\.ko$/, '').replace(/^.*\//, '');
-            return `<a href="#/guide/${guideKey}">${label}</a>`;
-          }
-          if (href.startsWith('http')) {
-            return `<a href="${href}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
-          }
-          return `<a href="${href}">${label}</a>`;
-        });
-        return s;
-      }
-
-      function renderMarkdownToHtml(mdText) {
-        if (!mdText) return '';
-        let text = mdText.replace(/\r\n/g, '\n');
-        text = text.replace(/^#\s+[^\n]+\n+/, '');
-
-        const codeBlocks = [];
-        text = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (match, lang, code) => {
-          const placeholder = `%%CODE_BLOCK_${codeBlocks.length}%%`;
-          codeBlocks.push({ lang: lang || 'text', code });
-          return placeholder;
-        });
-
-        const tables = [];
-        text = text.replace(/((?:\|[^\n]+\|\n?)+)/g, (match, tableContent) => {
-          const lines = tableContent.trim().split('\n');
-          if (lines.length >= 2 && lines[1].includes('|---')) {
-            const placeholder = `%%TABLE_${tables.length}%%`;
-            tables.push(lines);
-            return placeholder;
-          }
-          return match;
-        });
-
-        text = text.replace(/^(#{2,4})\s+(.+)$/gm, (match, hashes, headingText) => {
-          const level = hashes.length;
-          const cleanText = headingText.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`([^`]+)`/g, '$1');
-          const slug = cleanText.toLowerCase().replace(/[^a-z0-9가-힣]+/g, '-').replace(/(^-|-$)/g, '');
-          return `<h${level} id="${slug}">${inlineMarkdown(headingText)}<a class="anchor-link" href="#/guide/${activeGuideKey}#${slug}" aria-label="${escapeHtml(cleanText)}"></a></h${level}>`;
-        });
-
-        text = text.replace(/^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*\n((?:>.*(?:\n|$))*)/gim, (match, type, content) => {
-          const alertType = type.toLowerCase();
-          const cleanContent = content.replace(/^>\s?/gm, '').trim();
-          const title = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
-          return `<div class="callout callout-${alertType}"><strong>${title}</strong><span>${inlineMarkdown(cleanContent)}</span></div>`;
-        });
-
-        text = text.replace(/((?:^>.*(?:\n|$))+)/gm, (match) => {
-          const cleanContent = match.replace(/^>\s?/gm, '').trim();
-          return `<blockquote><p>${inlineMarkdown(cleanContent)}</p></blockquote>`;
-        });
-
-        text = text.replace(/^---$/gm, '<hr class="doc-divider">');
-
-        text = text.replace(/((?:^(?:-|\*|\d+\.)\s+.+(?:\n|$))+)/gm, (match) => {
-          const lines = match.trim().split('\n');
-          const isOrdered = /^\d+\./.test(lines[0]);
-          const tag = isOrdered ? 'ol' : 'ul';
-          const items = lines.map(line => {
-            const itemContent = line.replace(/^(?:-|\*|\d+\.)\s+/, '');
-            return `<li>${inlineMarkdown(itemContent)}</li>`;
-          }).join('');
-          return `<${tag}>${items}</${tag}>`;
-        });
-
-        const blocks = text.split(/\n\s*\n/);
-        text = blocks.map(block => {
-          const trimmed = block.trim();
-          if (!trimmed) return '';
-          if (trimmed.startsWith('<h') || trimmed.startsWith('<div') || trimmed.startsWith('<blockquote') ||
-              trimmed.startsWith('<ul') || trimmed.startsWith('<ol') || trimmed.startsWith('<hr') ||
-              trimmed.startsWith('%%CODE_BLOCK_') || trimmed.startsWith('%%TABLE_')) {
-            return trimmed;
-          }
-          return `<p>${inlineMarkdown(trimmed)}</p>`;
-        }).join('\n\n');
-
-        text = text.replace(/%%CODE_BLOCK_(\d+)%%/g, (match, idx) => {
-          const item = codeBlocks[Number(idx)];
-          const escaped = escapeHtml(item.code);
-          const codeId = `code-block-${Math.random().toString(36).substr(2, 9)}`;
-          return `<div class="code-block">
-            <div class="code-head">
-              <span>${escapeHtml(item.lang)}</span>
-              <button class="copy-button" type="button" data-copy-target="${codeId}">
-                <span data-lang="en">Copy</span><span data-lang="ko">복사</span>
-              </button>
+        i++; // skip closing fence
+        const rawCode = buf.join('\n');
+        const highlighted = window.afsmHighlight
+          ? window.afsmHighlight.highlightCode(rawCode, lang)
+          : esc(rawCode);
+        html.push(`
+          <div class="code-panel">
+            <div class="code-panel-head">
+              <span>${esc(lang)}</span>
+              <button type="button" class="code-copy-btn" data-copy-raw="${encodeURIComponent(rawCode)}">${tr('Copy', '복사')}</button>
             </div>
-            <pre><code id="${codeId}">${escaped}</code></pre>
-          </div>`;
-        });
-
-        text = text.replace(/%%TABLE_(\d+)%%/g, (match, idx) => {
-          const lines = tables[Number(idx)];
-          const headerCols = lines[0].split('|').slice(1, -1).map(c => c.trim());
-          const rowLines = lines.slice(2);
-          const thead = `<thead><tr>${headerCols.map(c => `<th>${inlineMarkdown(c)}</th>`).join('')}</tr></thead>`;
-          const tbody = `<tbody>${rowLines.map(row => {
-            const cols = row.split('|').slice(1, -1).map(c => c.trim());
-            return `<tr>${cols.map(c => `<td>${inlineMarkdown(c)}</td>`).join('')}</tr>`;
-          }).join('')}</tbody>`;
-          return `<div class="table-wrap"><table class="doc-table">${thead}${tbody}</table></div>`;
-        });
-
-        return text;
+            <pre><code>${highlighted}</code></pre>
+          </div>
+        `);
+        continue;
       }
 
-      function updateGuideToc() {
-        if (!tocList || !guideBody) return;
-        const headings = guideBody.querySelectorAll('h2, h3');
-        tocList.replaceChildren();
-        if (!headings.length) {
-          const li = document.createElement('li');
-          li.textContent = getLanguage() === 'ko' ? '목차 없음' : 'No sections';
-          tocList.append(li);
-          return;
+      // Horizontal rule
+      if (/^---+$/.test(trimmed)) {
+        html.push('<hr />');
+        i++;
+        continue;
+      }
+
+      // Headings
+      const hMatch = trimmed.match(/^(#{2,3})\s+(.+)$/);
+      if (hMatch) {
+        const level = hMatch[1].length;
+        const text = hMatch[2].trim();
+        const id = slugify(text);
+        headings.push({ level, text, id });
+        html.push(`<h${level} id="${id}">${renderInline(text)}</h${level}>`);
+        i++;
+        continue;
+      }
+
+      // Blockquote
+      if (trimmed.startsWith('>')) {
+        const qLines = [];
+        while (i < lines.length && lines[i].trim().startsWith('>')) {
+          qLines.push(lines[i].trim().replace(/^>\s?/, ''));
+          i++;
         }
-        headings.forEach(h => {
-          const li = document.createElement('li');
-          const a = document.createElement('a');
-          a.href = `#/guide/${activeGuideKey}#${h.id}`;
-          a.textContent = h.textContent.replace('#', '').trim();
-          if (h.tagName === 'H3') {
-            li.style.paddingLeft = '14px';
-            li.style.fontSize = '0.78rem';
+        html.push(`<blockquote><p>${renderInline(qLines.join(' '))}</p></blockquote>`);
+        continue;
+      }
+
+      // Table
+      if (trimmed.startsWith('|') && i + 1 < lines.length && /^\|\s*[-:]+/.test(lines[i + 1].trim())) {
+        const parseRow = (r) =>
+          r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+        const headers = parseRow(lines[i]);
+        i += 2; // skip header and separator
+        const rows = [];
+        while (i < lines.length && lines[i].trim().startsWith('|')) {
+          rows.push(parseRow(lines[i]));
+          i++;
+        }
+        const thead = `<thead><tr>${headers.map((h) => `<th scope="col">${renderInline(h)}</th>`).join('')}</tr></thead>`;
+        const tbody = `<tbody>${rows
+          .map(
+            (r) =>
+              `<tr>${r
+                .map((c, idx) =>
+                  idx === 0
+                    ? `<th scope="row">${renderInline(c)}</th>`
+                    : `<td data-label="${esc(headers[idx] || '')}">${renderInline(c)}</td>`,
+                )
+                .join('')}</tr>`,
+          )
+          .join('')}</tbody>`;
+        html.push(`<div class="table-wrapper" tabindex="0" role="region" aria-label="Reference table"><table class="data-table data-table--responsive">${thead}${tbody}</table></div>`);
+        continue;
+      }
+
+      // Unordered list
+      if (/^[-*]\s+/.test(trimmed)) {
+        const items = [];
+        while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+          let item = lines[i].trim().replace(/^[-*]\s+/, '');
+          i++;
+          while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^[-*]\s+/.test(lines[i].trim())) {
+            item += ' ' + lines[i].trim();
+            i++;
           }
-          a.addEventListener('click', (e) => {
-            e.preventDefault();
-            h.scrollIntoView({ behavior: scrollBehavior() });
-            history.replaceState(null, '', `#/guide/${activeGuideKey}#${h.id}`);
-          });
-          li.append(a);
-          tocList.append(li);
-        });
+          items.push(`<li>${renderInline(item)}</li>`);
+        }
+        html.push(`<ul>${items.join('')}</ul>`);
+        continue;
       }
 
-      function renderGuide(guideKey, targetAnchor) {
-        const guide = guideData[guideKey];
-        if (!guide) {
-          renderHub('overview');
-          return;
-        }
-        activeGuideKey = guideKey;
-        const lang = getLanguage();
-
-        hubArticle.hidden = true;
-        guideArticle.hidden = false;
-
-        guideBreadcrumbCategory.textContent = guide.category[lang] || guide.category.en;
-        guideBreadcrumbTitle.textContent = guide.title[lang] || guide.title.en;
-        guideTitle.textContent = guide.title[lang] || guide.title.en;
-        document.title = `${guideTitle.textContent} · Afsm Docs`;
-        guideLead.textContent = guide.lead[lang] || guide.lead.en;
-        guideGithubLink.href = `https://github.com/kez-lab/afsm/blob/main/docs/${lang === 'ko' ? guide.github.replace('.md', '.ko.md') : guide.github}`;
-        guideGithubLink.querySelector('span').textContent = lang === 'ko' ? 'GitHub에서 보기 ↗' : 'View on GitHub ↗';
-
-        const rawMarkdown = (lang === 'ko' && guide.ko) ? guide.ko : guide.en;
-        guideBody.innerHTML = renderMarkdownToHtml(rawMarkdown);
-
-        guideBody.querySelectorAll('.copy-button').forEach(button => {
-          button.addEventListener('click', async () => {
-            const currentLang = getLanguage();
-            const target = document.querySelector(`#${button.dataset.copyTarget}`);
-            if (!target) return;
-            try {
-              await navigator.clipboard.writeText(target.textContent);
-              const enSpan = button.querySelector('[data-lang="en"]');
-              const koSpan = button.querySelector('[data-lang="ko"]');
-              if (enSpan) enSpan.textContent = copyLabels.en.copied;
-              if (koSpan) koSpan.textContent = copyLabels.ko.copied;
-              window.setTimeout(() => {
-                if (enSpan) enSpan.textContent = copyLabels.en.copy;
-                if (koSpan) koSpan.textContent = copyLabels.ko.copy;
-              }, 1200);
-            } catch (_) {
-              const selection = window.getSelection();
-              const range = document.createRange();
-              range.selectNodeContents(target);
-              selection.removeAllRanges();
-              selection.addRange(range);
-            }
-          });
-        });
-
-        guidePagination.replaceChildren();
-        if (guide.prev && guideData[guide.prev]) {
-          const prevGuide = guideData[guide.prev];
-          const prevLink = document.createElement('a');
-          prevLink.href = `#/guide/${guide.prev}`;
-          prevLink.innerHTML = `<small>${lang === 'ko' ? '← 이전' : '← Previous'}</small><strong>${prevGuide.title[lang] || prevGuide.title.en}</strong>`;
-          guidePagination.append(prevLink);
-        } else {
-          const overviewLink = document.createElement('a');
-          overviewLink.href = '#overview';
-          overviewLink.innerHTML = `<small>${lang === 'ko' ? '← 처음으로' : '← Overview'}</small><strong>${lang === 'ko' ? '개요로 돌아가기' : 'Back to Overview'}</strong>`;
-          guidePagination.append(overviewLink);
-        }
-
-        if (guide.next && guideData[guide.next]) {
-          const nextGuide = guideData[guide.next];
-          const nextLink = document.createElement('a');
-          nextLink.href = `#/guide/${guide.next}`;
-          nextLink.innerHTML = `<small>${lang === 'ko' ? '다음 →' : 'Next →'}</small><strong>${nextGuide.title[lang] || nextGuide.title.en}</strong>`;
-          guidePagination.append(nextLink);
-        }
-
-        updateGuideToc();
-
-        navLinks.forEach(link => {
-          const href = link.getAttribute('href');
-          const isActive = href === `#/guide/${guideKey}`;
-          link.classList.toggle('is-active', isActive);
-          isActive ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current');
-        });
-
-        if (targetAnchor) {
-          const targetEl = document.getElementById(targetAnchor);
-          if (targetEl) {
-            targetEl.scrollIntoView({ behavior: scrollBehavior() });
-            return;
+      // Ordered list
+      if (/^\d+\.\s+/.test(trimmed)) {
+        const items = [];
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
+          let item = lines[i].trim().replace(/^\d+\.\s+/, '');
+          i++;
+          while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\d+\.\s+/.test(lines[i].trim())) {
+            item += ' ' + lines[i].trim();
+            i++;
           }
+          items.push(`<li>${renderInline(item)}</li>`);
         }
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        html.push(`<ol>${items.join('')}</ol>`);
+        continue;
       }
 
-      function renderHub(sectionId) {
-        activeGuideKey = null;
-        document.title = getLanguage() === 'ko' ? 'Afsm 시작하기 · Afsm Docs' : 'Getting started · Afsm Docs';
-        guideArticle.hidden = true;
-        hubArticle.hidden = false;
-
-        if (tocList && hubTocHtml) {
-          tocList.innerHTML = hubTocHtml;
-          tocList.querySelectorAll('[data-toc-link]').forEach(link => {
-            link.addEventListener('click', (e) => {
-              const targetHref = link.getAttribute('href');
-              if (targetHref && targetHref.startsWith('#')) {
-                const target = document.querySelector(targetHref);
-                if (target) {
-                  e.preventDefault();
-                  target.scrollIntoView({ behavior: scrollBehavior() });
-                  history.replaceState(null, '', targetHref);
-                }
-              }
-            });
-          });
-        }
-
-        navLinks.forEach(link => {
-          const href = link.getAttribute('href');
-          const isActive = href === `#${sectionId}`;
-          link.classList.toggle('is-active', isActive);
-          isActive ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current');
-        });
-
-        if (sectionId && sectionId !== 'overview') {
-          const target = document.getElementById(sectionId);
-          if (target) {
-            target.scrollIntoView({ behavior: scrollBehavior() });
-            return;
-          }
-        }
-        if (sectionId === 'overview') {
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        }
+      // Paragraph
+      const pLines = [];
+      while (
+        i < lines.length &&
+        lines[i].trim() !== '' &&
+        !lines[i].trim().startsWith('#') &&
+        !lines[i].trim().startsWith('```') &&
+        !lines[i].trim().startsWith('>') &&
+        !lines[i].trim().startsWith('|') &&
+        !/^[-*]\s+/.test(lines[i].trim()) &&
+        !/^\d+\.\s+/.test(lines[i].trim()) &&
+        !/^---+$/.test(lines[i].trim())
+      ) {
+        pLines.push(lines[i].trim());
+        i++;
       }
+      html.push(`<p>${renderInline(pLines.join(' '))}</p>`);
+    }
 
-      function handleRoute() {
-        const hash = window.location.hash || '#overview';
-        if (hash.startsWith('#/guide/')) {
-          const parts = hash.slice('#/guide/'.length).split('#');
-          const guideKey = parts[0];
-          let anchor = parts[1] || null;
-          try { if (anchor) anchor = decodeURIComponent(anchor); } catch (_) { /* Malformed URLs fall back to the guide. */ }
-          renderGuide(guideKey, anchor);
-        } else {
-          const sectionId = hash.replace(/^#/, '');
-          renderHub(sectionId || 'overview');
-        }
+    return { html: html.join('\n'), headings };
+  }
+
+  function renderDocsSidebar() {
+    const navHost = document.querySelector('#docs-sidebar-nav');
+    if (!navHost) return;
+    const lang = getLanguage();
+
+    navHost.innerHTML = GUIDE_GROUPS.map((group) => {
+      const items = group.keys
+        .filter((k) => guideData[k])
+        .map((k) => {
+          const active = currentView === 'docs' && currentGuideKey === k;
+          return `<li><a class="sidebar-link${active ? ' is-active' : ''}" href="#/docs/${k}">${guideData[k].title[lang]}</a></li>`;
+        })
+        .join('');
+      return `
+        <div class="sidebar-group">
+          <p class="sidebar-group-title">${group.title[lang]}</p>
+          <ul class="sidebar-list">${items}</ul>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderGuide(guideKey) {
+    const key = guideData[guideKey] ? guideKey : 'getting-started';
+    currentGuideKey = key;
+    const doc = guideData[key];
+    const lang = getLanguage();
+
+    const catEl = document.querySelector('#docs-cat');
+    const titleEl = document.querySelector('#docs-title');
+    const leadEl = document.querySelector('#docs-lead');
+    const bodyEl = document.querySelector('#docs-body');
+    const tocEl = document.querySelector('#docs-toc-list');
+    const pagerEl = document.querySelector('#docs-pager');
+    const ghLink = document.querySelector('#docs-github-link');
+
+    if (catEl) catEl.textContent = doc.category[lang];
+    if (titleEl) titleEl.textContent = doc.title[lang];
+    if (leadEl) leadEl.textContent = doc.lead[lang];
+    if (ghLink) {
+      const file = lang === 'ko' ? doc.github.replace(/\.md$/, '.ko.md') : doc.github;
+      ghLink.href = `https://github.com/kez-lab/afsm/blob/main/docs/${file}`;
+    }
+
+    const { html, headings } = renderMarkdown(doc[lang] || doc.en);
+    if (bodyEl) bodyEl.innerHTML = html;
+
+    if (tocEl) {
+      tocEl.innerHTML = headings
+        .map((h) => `<li class="${h.level === 3 ? 'toc-h3' : ''}"><a href="#${h.id}" data-toc-id="${h.id}">${esc(h.text)}</a></li>`)
+        .join('');
+    }
+
+    if (pagerEl) {
+      const parts = [];
+      if (doc.prev && guideData[doc.prev]) {
+        parts.push(`
+          <a class="pager-link" href="#/docs/${doc.prev}">
+            <span class="pager-kicker">← ${tr('Previous', '이전 문서')}</span>
+            <span class="pager-title">${guideData[doc.prev].title[lang]}</span>
+          </a>
+        `);
       }
+      if (doc.next && guideData[doc.next]) {
+        parts.push(`
+          <a class="pager-link pager-link--next" href="#/docs/${doc.next}">
+            <span class="pager-kicker">${tr('Next', '다음 문서')} →</span>
+            <span class="pager-title">${guideData[doc.next].title[lang]}</span>
+          </a>
+        `);
+      }
+      pagerEl.innerHTML = parts.join('');
+    }
 
-      window.addEventListener('hashchange', handleRoute);
+    renderDocsSidebar();
+  }
 
-  // Trace lab bridge
-  function selectExample(key, shouldScroll) {
-    if (window.afsmTraceLab && window.afsmTraceLab.selectExample) {
-      window.afsmTraceLab.selectExample(key, shouldScroll);
+  /* ========================================================================
+     6. View Router (#/, #/playground, #/docs/<key>, #/api)
+     ======================================================================== */
+  const views = {
+    overview: document.querySelector('#view-overview'),
+    playground: document.querySelector('#view-playground'),
+    docs: document.querySelector('#view-docs'),
+    api: document.querySelector('#view-api'),
+  };
+
+  function showView(viewName) {
+    currentView = views[viewName] ? viewName : 'overview';
+    Object.entries(views).forEach(([name, el]) => {
+      if (el) el.hidden = name !== currentView;
+    });
+
+    document.querySelectorAll('[data-nav-view]').forEach((link) => {
+      if (link.dataset.navView === currentView) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+
+    const drawer = document.querySelector('#mobile-nav-drawer');
+    const menuBtn = document.querySelector('#mobile-menu-btn');
+    if (drawer) drawer.classList.remove('is-open');
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function handleRoute() {
+    const hash = window.location.hash || '#/';
+    if (hash.startsWith('#/playground')) {
+      showView('playground');
+      const m = hash.match(/^#\/playground\/([a-z-]+)$/);
+      if (m && window.afsmTraceLab) {
+        window.afsmTraceLab.selectExample(m[1], false);
+      }
+      window.scrollTo({ top: 0 });
+      return;
+    }
+
+    if (hash.startsWith('#/docs') || hash.startsWith('#/guide')) {
+      showView('docs');
+      const parts = hash.replace(/^#\/(docs|guide)\/?/, '').split('#');
+      const key = parts[0] || 'getting-started';
+      renderGuide(key);
+      window.scrollTo({ top: 0 });
+      return;
+    }
+
+    if (hash.startsWith('#/api')) {
+      showView('api');
+      if (window.afsmApiExplorer) window.afsmApiExplorer.render();
+      window.scrollTo({ top: 0 });
+      return;
+    }
+
+    // Internal TOC anchor inside current Docs view
+    if (currentView === 'docs' && /^#[a-z0-9\u3131-\uD79D-]+$/i.test(hash)) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+
+    showView('overview');
+    if (hash && hash !== '#/' && hash.startsWith('#') && !hash.startsWith('#/')) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0 });
     }
   }
 
-  function resetExampleLab() {
-    if (window.afsmTraceLab && window.afsmTraceLab.resetExampleLab) {
-      window.afsmTraceLab.resetExampleLab();
+  /* ========================================================================
+     7. Global Cmd+K Search Dialog (modern-web-guidance: dialog)
+     ======================================================================== */
+  const searchDialog = document.querySelector('#search-dialog');
+  const searchInput = document.querySelector('#search-dialog-input');
+  const searchResults = document.querySelector('#search-dialog-results');
+  const searchOpenBtn = document.querySelector('#search-open-btn');
+  let searchItems = [];
+  let selectedResultIdx = 0;
+
+  function buildSearchIndex() {
+    const lang = getLanguage();
+    const items = [];
+    Object.entries(guideData).forEach(([key, doc]) => {
+      items.push({
+        kind: tr('Guide', '가이드'),
+        title: doc.title[lang],
+        desc: doc.lead[lang],
+        href: `#/docs/${key}`,
+        haystack: `${doc.title.en} ${doc.title.ko} ${doc.lead.en} ${doc.lead.ko} ${key}`.toLowerCase(),
+      });
+    });
+    if (window.afsmApiExplorer) {
+      window.afsmApiExplorer.entries.forEach((api) => {
+        items.push({
+          kind: `API · ${api.module}`,
+          title: api.symbol,
+          desc: api.summary[lang],
+          href: `#/api`,
+          haystack: `${api.symbol} ${api.module} ${api.summary.en} ${api.summary.ko}`.toLowerCase(),
+        });
+      });
     }
+    ['draft', 'auth', 'checkout', 'product-editor'].forEach((ex) => {
+      items.push({
+        kind: tr('Playground', '플레이그라운드'),
+        title: `${ex} state machine`,
+        desc: tr('Interactive topology + event trace simulator', '인터랙티브 상태 그래프 + 이벤트 시뮬레이터'),
+        href: `#/playground/${ex}`,
+        haystack: `${ex} playground simulator trace graph`.toLowerCase(),
+      });
+    });
+    return items;
   }
 
-  if ('IntersectionObserver' in window) {
-        const observer = new IntersectionObserver(entries => {
-          const visible = entries
-            .filter(entry => entry.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-          if (!visible || activeGuideKey) return;
-          const id = visible.target.id;
-          navLinks.forEach(link => {
-            const active = link.getAttribute('href') === `#${id}`;
-            link.classList.toggle('is-active', active);
-            active ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current');
-          });
-          document.querySelectorAll('[data-toc-link]').forEach(link => link.classList.toggle('is-active', link.getAttribute('href') === `#${id}`));
-        }, { rootMargin: '-20% 0px -65% 0px', threshold: 0 });
-        observedSections.forEach(section => observer.observe(section));
-      }
+  function renderSearchResults(q = '') {
+    const index = buildSearchIndex();
+    const query = q.trim().toLowerCase();
+    searchItems = query ? index.filter((it) => it.haystack.includes(query)) : index.slice(0, 10);
+    selectedResultIdx = 0;
 
-      let savedLanguage = null;
-      try {
-        savedLanguage = localStorage.getItem('afsm-docs-language');
-      } catch (_) {
-        // Ignore unavailable storage.
+    if (!searchResults) return;
+    if (searchItems.length === 0) {
+      searchResults.innerHTML = `<div class="api-empty">${tr('No matching results.', '일치하는 검색 결과가 없습니다.')}</div>`;
+      return;
+    }
+
+    searchResults.innerHTML = searchItems
+      .map(
+        (it, idx) => `
+        <button type="button" class="search-result-item${idx === 0 ? ' is-selected' : ''}" data-search-idx="${idx}">
+          <div>
+            <div class="search-result-title">${esc(it.title)}</div>
+            <div class="search-result-desc">${esc(it.desc)}</div>
+          </div>
+          <span class="search-result-kind">${esc(it.kind)}</span>
+        </button>
+      `,
+      )
+      .join('');
+  }
+
+  function openSearch() {
+    if (!searchDialog || typeof searchDialog.showModal !== 'function') return;
+    if (!searchDialog.open) {
+      searchDialog.showModal();
+    }
+    if (searchInput) {
+      searchInput.value = '';
+      searchInput.focus();
+    }
+    renderSearchResults('');
+  }
+
+  function activateSearchResult(idx) {
+    const item = searchItems[idx];
+    if (!item) return;
+    if (searchDialog && searchDialog.open) searchDialog.close();
+    window.location.hash = item.href;
+  }
+
+  if (searchOpenBtn) searchOpenBtn.addEventListener('click', openSearch);
+
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => renderSearchResults(e.target.value));
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        selectedResultIdx = Math.min(searchItems.length - 1, selectedResultIdx + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        selectedResultIdx = Math.max(0, selectedResultIdx - 1);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        activateSearchResult(selectedResultIdx);
+        return;
+      } else {
+        return;
       }
-      const initialLanguage = savedLanguage === 'ko' || savedLanguage === 'en'
-        ? savedLanguage
-        : (navigator.language.toLowerCase().startsWith('ko') ? 'ko' : 'en');
-      setLanguage(initialLanguage);
-      handleRoute();
-      selectExample('draft', false);
-    })();
+      document.querySelectorAll('.search-result-item').forEach((el, idx) => {
+        el.classList.toggle('is-selected', idx === selectedResultIdx);
+      });
+    });
+  }
+
+  if (searchResults) {
+    searchResults.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-search-idx]');
+      if (btn) activateSearchResult(Number(btn.dataset.searchIdx));
+    });
+  }
+
+  // Fallback for browsers without native dialog closedby="any" (Safari)
+  if (searchDialog && !('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutside = (e, dlg) => {
+      const r = dlg.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressedOutside = false;
+    searchDialog.addEventListener('pointerdown', (e) => {
+      pressedOutside = isOutside(e, searchDialog);
+    });
+    searchDialog.addEventListener('pointerup', (e) => {
+      if (pressedOutside && isOutside(e, searchDialog)) searchDialog.close();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openSearch();
+    }
+  });
+
+  /* ========================================================================
+     8. Mobile Menu & Header Scroll Separation
+     ======================================================================== */
+  const mobileMenuBtn = document.querySelector('#mobile-menu-btn');
+  const mobileDrawer = document.querySelector('#mobile-nav-drawer');
+  if (mobileMenuBtn && mobileDrawer) {
+    mobileMenuBtn.addEventListener('click', () => {
+      const open = mobileDrawer.classList.toggle('is-open');
+      mobileMenuBtn.setAttribute('aria-expanded', String(open));
+    });
+  }
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (header) header.classList.toggle('is-scrolled', window.scrollY > 12);
+    },
+    { passive: true },
+  );
+
+  /* ========================================================================
+     9. Boot
+     ======================================================================== */
+  const savedLang = (() => {
+    try {
+      return localStorage.getItem('afsm-language');
+    } catch {
+      return null;
+    }
+  })();
+
+  const initialLang = savedLang === 'ko' || savedLang === 'en'
+    ? savedLang
+    : (navigator.language || '').toLowerCase().startsWith('ko')
+      ? 'ko'
+      : 'en';
+
+  if (window.afsmApiExplorer) window.afsmApiExplorer.init();
+  setLanguage(initialLang);
+
+  if (window.afsmTraceLab) {
+    window.afsmTraceLab.renderHeroWorkbench();
+    window.afsmTraceLab.renderCompareScenario();
+    window.afsmTraceLab.selectExample('checkout', false);
+  }
+
+  // Highlight static code blocks on landing
+  document.querySelectorAll('[data-static-code]').forEach((el) => {
+    const lang = el.dataset.staticLang || 'kotlin';
+    if (window.afsmHighlight) {
+      el.innerHTML = window.afsmHighlight.highlightCode(el.textContent, lang);
+    }
+  });
+
+  window.addEventListener('hashchange', handleRoute);
+  handleRoute();
 })();
